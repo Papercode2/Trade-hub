@@ -1,0 +1,508 @@
+{% extends 'trading/base.html' %}
+
+{% block title %}Signals & Alerts - Trader's Hub{% endblock %}
+{% block page_title %}Signals{% endblock %}
+
+{% block authenticated_content %}
+<div class="max-w-7xl mx-auto px-4 pb-24">
+    
+    <!-- Header Stats -->
+    <div class="grid grid-cols-2 gap-4 mb-6">
+        <div class="bg-gradient-to-br from-blue-600 to-purple-600 rounded-2xl p-5 text-white shadow-lg">
+            <div class="flex items-center justify-between mb-2">
+                <div class="w-10 h-10 bg-white/20 backdrop-blur rounded-xl flex items-center justify-center">
+                    <i class="fas fa-bell text-white text-lg"></i>
+                </div>
+                <span class="text-2xl font-bold">{{ active_signals.count }}</span>
+            </div>
+            <div class="text-sm opacity-90">Active Signals</div>
+        </div>
+        
+        <div class="bg-gradient-to-br from-emerald-600 to-teal-600 rounded-2xl p-5 text-white shadow-lg">
+            <div class="flex items-center justify-between mb-2">
+                <div class="w-10 h-10 bg-white/20 backdrop-blur rounded-xl flex items-center justify-center">
+                    <i class="fas fa-check-circle text-white text-lg"></i>
+                </div>
+                <span class="text-2xl font-bold">{{ triggered_signals.count }}</span>
+            </div>
+            <div class="text-sm opacity-90">Triggered</div>
+        </div>
+    </div>
+
+    <!-- Create Signal Button -->
+    <button onclick="document.getElementById('addSignalModal').classList.remove('hidden')" 
+            class="w-full mb-6 py-3.5 bg-gradient-to-r from-blue-600 to-purple-600 text-white rounded-xl font-medium hover:from-blue-700 hover:to-purple-700 transition-all shadow-lg shadow-blue-600/20 flex items-center justify-center gap-2">
+        <i class="fas fa-plus"></i>
+        <span>Create New Signal</span>
+    </button>
+
+    <!-- Tabs -->
+    <div class="bg-white dark:bg-trading-card rounded-2xl shadow-lg border border-gray-100 dark:border-trading-border overflow-hidden mb-6">
+        <div class="flex border-b border-gray-100 dark:border-trading-border">
+            <button onclick="showTab('active')" id="tab-active" 
+                    class="flex-1 py-4 text-sm font-medium transition-colors relative">
+                <span class="{% if active_tab == 'active' %}text-blue-600 dark:text-blue-400{% else %}text-gray-500 dark:text-gray-400{% endif %}">
+                    <i class="fas fa-bell mr-1"></i>Active ({{ active_signals.count }})
+                </span>
+                {% if active_tab == 'active' %}
+                <span class="absolute bottom-0 left-0 right-0 h-0.5 bg-gradient-to-r from-blue-600 to-purple-600"></span>
+                {% endif %}
+            </button>
+            <button onclick="showTab('triggered')" id="tab-triggered" 
+                    class="flex-1 py-4 text-sm font-medium transition-colors relative">
+                <span class="{% if active_tab == 'triggered' %}text-blue-600 dark:text-blue-400{% else %}text-gray-500 dark:text-gray-400{% endif %}">
+                    <i class="fas fa-check-circle mr-1"></i>Triggered ({{ triggered_signals.count }})
+                </span>
+                {% if active_tab == 'triggered' %}
+                <span class="absolute bottom-0 left-0 right-0 h-0.5 bg-gradient-to-r from-blue-600 to-purple-600"></span>
+                {% endif %}
+            </button>
+        </div>
+
+        <!-- Active Signals -->
+        <div id="content-active" class="divide-y divide-gray-100 dark:divide-trading-border">
+            {% for signal in active_signals %}
+            <div class="p-5 hover:bg-gray-50 dark:hover:bg-trading-hover/50 transition-colors">
+                <!-- Header -->
+                <div class="flex items-start justify-between mb-4">
+                    <div class="flex items-center gap-3">
+                        <span class="px-3 py-1.5 text-xs font-medium rounded-lg {% if signal.direction == 'BUY' %}bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 border border-blue-200 dark:border-blue-800{% else %}bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400 border border-red-200 dark:border-red-800{% endif %}">
+                            <i class="fas fa-{% if signal.direction == 'BUY' %}arrow-up{% else %}arrow-down{% endif %} mr-1"></i>{{ signal.direction }}
+                        </span>
+                        <span class="font-bold text-lg text-gray-900 dark:text-white">{{ signal.pair }}</span>
+                        <span class="px-2 py-1 text-xs bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 rounded-full">{{ signal.timeframe }}</span>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <span class="text-xs text-gray-500 dark:text-gray-400">{{ signal.created_at|date:"M d, H:i" }}</span>
+                        <form method="post" action="{% url 'trigger_signal' signal.id %}" class="inline">
+                            {% csrf_token %}
+                            <button type="submit" onclick="return confirm('Mark this signal as triggered?')"
+                                    class="w-8 h-8 rounded-lg flex items-center justify-center text-green-600 dark:text-green-400 hover:bg-green-50 dark:hover:bg-green-900/20 transition"
+                                    title="Mark as triggered">
+                                <i class="fas fa-check-circle"></i>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Price Levels -->
+                <div class="grid grid-cols-3 gap-3 mb-4">
+                    <div class="bg-gray-50 dark:bg-gray-700/50 rounded-xl p-3 text-center">
+                        <div class="text-xs text-gray-500 dark:text-gray-400 mb-1">Entry</div>
+                        <div class="font-semibold text-gray-900 dark:text-white">{{ signal.entry_price }}</div>
+                    </div>
+                    <div class="bg-red-50 dark:bg-red-900/20 rounded-xl p-3 text-center">
+                        <div class="text-xs text-red-600 dark:text-red-400 mb-1">Stop Loss</div>
+                        <div class="font-semibold text-red-700 dark:text-red-400">{{ signal.stop_loss }}</div>
+                    </div>
+                    <div class="bg-green-50 dark:bg-green-900/20 rounded-xl p-3 text-center">
+                        <div class="text-xs text-green-600 dark:text-green-400 mb-1">Take Profit</div>
+                        <div class="font-semibold text-green-700 dark:text-green-400">{{ signal.take_profit }}</div>
+                    </div>
+                </div>
+
+                <!-- Notes (if any) -->
+                {% if signal.notes %}
+                <div class="mb-4 p-3 bg-gray-50 dark:bg-gray-700/50 rounded-xl text-sm text-gray-600 dark:text-gray-300 border-l-4 border-blue-500">
+                    <i class="fas fa-sticky-note mr-2 text-blue-500"></i>{{ signal.notes }}
+                </div>
+                {% endif %}
+
+                <!-- Webhook Section -->
+                <div class="mb-4 p-4 bg-blue-50 dark:bg-blue-900/20 rounded-xl border border-blue-200 dark:border-blue-800">
+                    <div class="flex items-center justify-between mb-3">
+                        <div class="flex items-center gap-2">
+                            <i class="fas fa-link text-blue-600 dark:text-blue-400"></i>
+                            <span class="text-sm font-medium text-blue-700 dark:text-blue-300">Webhook URL</span>
+                        </div>
+                        <button onclick="toggleWebhook('{{ signal.id }}')" class="flex items-center gap-1 text-xs text-blue-600 dark:text-blue-400 hover:underline">
+                            <span>{{ webhook_open|default:'Show Details' }}</span>
+                            <i class="fas fa-chevron-down text-xs transition-transform" id="chevron-{{ signal.id }}"></i>
+                        </button>
+                    </div>
+                    
+                    <div id="webhook-{{ signal.id }}" class="hidden space-y-3">
+                        <div>
+                            <p class="text-xs text-gray-600 dark:text-gray-400 mb-2">
+                                Use this URL in TradingView or other alert services to automatically trigger this signal:
+                            </p>
+                            <div class="flex gap-2">
+                                <input type="text" 
+                                       value="{{ request.scheme }}://{{ request.get_host }}{% url 'signal_webhook' signal.id signal.webhook_secret %}"
+                                       class="flex-1 px-3 py-2 text-xs bg-white dark:bg-gray-800 border rounded-lg dark:border-gray-700 font-mono"
+                                       readonly
+                                       id="webhook-input-{{ signal.id }}">
+                                <button onclick="copyWebhookUrl('{{ signal.id }}')" 
+                                        class="px-3 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 text-xs transition"
+                                        title="Copy Webhook URL">
+                                    <i class="fas fa-copy"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- TradingView Template -->
+                        <div>
+                            <button onclick="toggleTemplate('{{ signal.id }}')" 
+                                    class="text-xs text-blue-600 hover:text-blue-700 mb-2 flex items-center gap-1">
+                                <i class="fas fa-code"></i> TradingView Alert Template
+                                <i class="fas fa-chevron-right text-xs ml-1"></i>
+                            </button>
+                            
+                            <div id="template-{{ signal.id }}" class="hidden">
+                                <div class="bg-gray-900 text-gray-100 p-3 rounded-lg text-xs font-mono overflow-x-auto">
+                                    <pre>{{ signal.get_tradingview_alert_template }}</pre>
+                                </div>
+                                <p class="text-xs text-gray-500 dark:text-gray-400 mt-2">
+                                    <i class="fas fa-info-circle mr-1"></i>
+                                    Copy this template into TradingView alert message field. Set webhook URL as destination.
+                                </p>
+                            </div>
+                        </div>
+
+                        <!-- Webhook Stats -->
+                        {% if signal.webhook_calls > 0 %}
+                        <div class="text-xs text-gray-500 dark:text-gray-400 border-t border-blue-200 dark:border-blue-800 pt-2">
+                            <i class="fas fa-chart-line mr-1"></i>
+                            Webhook called {{ signal.webhook_calls }} time{{ signal.webhook_calls|pluralize }}
+                            {% if signal.last_webhook_at %}
+                            • Last: {{ signal.last_webhook_at|timesince }} ago
+                            {% endif %}
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="flex gap-2">
+                    <a href="{% url 'share_signal' signal.id 'telegram' %}" 
+                       class="flex-1 py-2.5 text-center text-sm border border-gray-200 dark:border-gray-700 rounded-xl hover:bg-blue-50 dark:hover:bg-blue-900/20 text-gray-700 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400 transition flex items-center justify-center gap-2">
+                        <i class="fab fa-telegram-plane text-blue-500"></i>Telegram
+                    </a>
+                    <a href="{% url 'share_signal' signal.id 'whatsapp' %}" target="_blank" 
+                       class="flex-1 py-2.5 text-center text-sm border border-gray-200 dark:border-gray-700 rounded-xl hover:bg-green-50 dark:hover:bg-green-900/20 text-gray-700 dark:text-gray-300 hover:text-green-600 dark:hover:text-green-400 transition flex items-center justify-center gap-2">
+                        <i class="fab fa-whatsapp text-green-500"></i>WhatsApp
+                    </a>
+                    <button onclick="copySignalText('{{ signal.id }}')" 
+                            class="py-2.5 px-4 text-sm border border-gray-200 dark:border-gray-700 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300 transition copy-btn"
+                            data-signal-id="{{ signal.id }}">
+                        <i class="fas fa-copy"></i>
+                    </button>
+                    <a href="{% url 'delete_signal' signal.id %}" onclick="return confirm('Delete this signal?')" 
+                       class="py-2.5 px-4 text-sm border border-gray-200 dark:border-gray-700 rounded-xl hover:bg-red-50 dark:hover:bg-red-900/20 text-red-600 dark:text-red-400 transition">
+                        <i class="fas fa-trash"></i>
+                    </a>
+                </div>
+
+                <!-- Hidden textarea for copying signal text -->
+                <textarea id="signal-text-{{ signal.id }}" class="hidden">{{ signal.format_for_sharing }}</textarea>
+            </div>
+            {% empty %}
+            <div class="p-12 text-center">
+                <div class="w-20 h-20 mx-auto bg-gray-100 dark:bg-gray-700 rounded-full flex items-center justify-center mb-4">
+                    <i class="fas fa-bell text-3xl text-gray-400 dark:text-gray-500"></i>
+                </div>
+                <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-2">No active signals</h3>
+                <p class="text-sm text-gray-500 dark:text-gray-400 mb-4">Create your first signal to start sharing with your community</p>
+                <button onclick="document.getElementById('addSignalModal').classList.remove('hidden')" 
+                        class="px-6 py-2.5 bg-gradient-to-r from-blue-600 to-purple-600 text-white rounded-xl hover:from-blue-700 hover:to-purple-700 transition shadow-lg shadow-blue-600/20">
+                    <i class="fas fa-plus mr-2"></i>Create Signal
+                </button>
+            </div>
+            {% endfor %}
+        </div>
+
+        <!-- Triggered Signals -->
+        <div id="content-triggered" class="divide-y divide-gray-100 dark:divide-trading-border hidden">
+            {% for signal in triggered_signals %}
+            <div class="p-5 opacity-70 hover:opacity-100 transition-opacity">
+                <!-- Header -->
+                <div class="flex items-start justify-between mb-4">
+                    <div class="flex items-center gap-3">
+                        <span class="px-3 py-1.5 text-xs font-medium rounded-lg {% if signal.direction == 'BUY' %}bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 border border-blue-200 dark:border-blue-800{% else %}bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400 border border-red-200 dark:border-red-800{% endif %}">
+                            <i class="fas fa-{% if signal.direction == 'BUY' %}arrow-up{% else %}arrow-down{% endif %} mr-1"></i>{{ signal.direction }}
+                        </span>
+                        <span class="font-bold text-lg text-gray-900 dark:text-white">{{ signal.pair }}</span>
+                        <span class="px-2 py-1 text-xs bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400 rounded-full flex items-center gap-1">
+                            <i class="fas fa-check-circle text-xs"></i> Triggered
+                        </span>
+                    </div>
+                    <span class="text-xs text-gray-500 dark:text-gray-400">
+                        {{ signal.triggered_at|date:"M d, H:i"|default:signal.created_at|date:"M d, H:i" }}
+                    </span>
+                </div>
+
+                <!-- Price Levels -->
+                <div class="grid grid-cols-3 gap-3 mb-4">
+                    <div class="bg-gray-50 dark:bg-gray-700/50 rounded-xl p-3 text-center">
+                        <div class="text-xs text-gray-500 dark:text-gray-400 mb-1">Entry</div>
+                        <div class="font-semibold text-gray-900 dark:text-white">{{ signal.entry_price }}</div>
+                    </div>
+                    <div class="bg-red-50 dark:bg-red-900/20 rounded-xl p-3 text-center">
+                        <div class="text-xs text-red-600 dark:text-red-400 mb-1">Stop Loss</div>
+                        <div class="font-semibold text-red-700 dark:text-red-400">{{ signal.stop_loss }}</div>
+                    </div>
+                    <div class="bg-green-50 dark:bg-green-900/20 rounded-xl p-3 text-center">
+                        <div class="text-xs text-green-600 dark:text-green-400 mb-1">Take Profit</div>
+                        <div class="font-semibold text-green-700 dark:text-green-400">{{ signal.take_profit }}</div>
+                    </div>
+                </div>
+
+                <!-- Trigger Info -->
+                <div class="flex items-center justify-between text-xs">
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <span class="px-2 py-1 bg-gray-100 dark:bg-gray-700 rounded-lg text-gray-600 dark:text-gray-300">
+                            <i class="fas fa-clock mr-1"></i>{{ signal.triggered_at|date:"M d, H:i" }}
+                        </span>
+                        {% if signal.triggered_price %}
+                        <span class="px-2 py-1 bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400 rounded-lg">
+                            <i class="fas fa-tag mr-1"></i>@ {{ signal.triggered_price }}
+                        </span>
+                        {% endif %}
+                        <span class="px-2 py-1 bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 rounded-lg">
+                            <i class="fas fa-bolt mr-1"></i>{{ signal.get_trigger_method_display }}
+                        </span>
+                    </div>
+                    <a href="{% url 'delete_signal' signal.id %}" onclick="return confirm('Delete this signal?')" 
+                       class="p-2 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition">
+                        <i class="fas fa-trash"></i>
+                    </a>
+                </div>
+            </div>
+            {% empty %}
+            <div class="p-12 text-center">
+                <div class="w-20 h-20 mx-auto bg-gray-100 dark:bg-gray-700 rounded-full flex items-center justify-center mb-4">
+                    <i class="fas fa-check-circle text-3xl text-gray-400 dark:text-gray-500"></i>
+                </div>
+                <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-2">No triggered signals</h3>
+                <p class="text-sm text-gray-500 dark:text-gray-400">Signals will appear here when they are triggered</p>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Telegram Setup Reminder -->
+    {% if not settings.telegram_bot_token or not settings.telegram_chat_id %}
+    <div class="bg-gradient-to-br from-blue-600 to-purple-600 rounded-2xl p-6 text-white shadow-lg">
+        <div class="flex items-start gap-4">
+            <div class="w-12 h-12 bg-white/20 backdrop-blur rounded-xl flex items-center justify-center flex-shrink-0">
+                <i class="fab fa-telegram text-2xl"></i>
+            </div>
+            <div class="flex-1">
+                <h3 class="font-bold text-lg mb-2">📱 Setup Telegram Integration</h3>
+                <p class="text-sm text-white/80 mb-4">
+                    Share signals automatically to your Telegram channel or group. Get instant notifications for your community.
+                </p>
+                <a href="{% url 'settings' %}#telegram" class="inline-flex items-center px-4 py-2 bg-white text-blue-600 rounded-xl font-medium hover:bg-blue-50 transition shadow-lg">
+                    <i class="fas fa-cog mr-2"></i>Configure Now
+                </a>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Add Signal Modal - Bottom Sheet Style -->
+<div id="addSignalModal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-end sm:items-center justify-center p-4">
+    <div class="bg-white dark:bg-trading-card rounded-t-2xl sm:rounded-2xl w-full max-w-lg shadow-2xl animate-slide-up">
+        <!-- Handle for mobile -->
+        <div class="sm:hidden w-12 h-1 bg-gray-300 dark:bg-gray-600 rounded-full mx-auto my-3"></div>
+        
+        <div class="p-5 border-b border-gray-100 dark:border-trading-border flex items-center justify-between">
+            <h3 class="font-bold text-lg text-gray-900 dark:text-white">Create Trading Signal</h3>
+            <button onclick="document.getElementById('addSignalModal').classList.add('hidden')" 
+                    class="w-8 h-8 rounded-lg flex items-center justify-center hover:bg-gray-100 dark:hover:bg-gray-700 transition">
+                <i class="fas fa-times text-gray-500 dark:text-gray-400"></i>
+            </button>
+        </div>
+        
+        <form method="post" class="p-5 space-y-4 max-h-[70vh] overflow-y-auto">
+            {% csrf_token %}
+            
+            <!-- Pair & Direction -->
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">Pair</label>
+                    {{ form.pair }}
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">Direction</label>
+                    <div class="flex gap-2">
+                        <label class="flex-1 cursor-pointer">
+                            <input type="radio" name="direction" value="BUY" checked class="hidden peer">
+                            <div class="text-center py-2.5 border border-gray-200 dark:border-gray-700 rounded-lg peer-checked:bg-gradient-to-r peer-checked:from-blue-600 peer-checked:to-blue-700 peer-checked:text-white peer-checked:border-blue-600 transition text-gray-700 dark:text-gray-300">
+                                <i class="fas fa-arrow-up mr-1"></i>BUY
+                            </div>
+                        </label>
+                        <label class="flex-1 cursor-pointer">
+                            <input type="radio" name="direction" value="SELL" class="hidden peer">
+                            <div class="text-center py-2.5 border border-gray-200 dark:border-gray-700 rounded-lg peer-checked:bg-gradient-to-r peer-checked:from-red-600 peer-checked:to-red-700 peer-checked:text-white peer-checked:border-red-600 transition text-gray-700 dark:text-gray-300">
+                                <i class="fas fa-arrow-down mr-1"></i>SELL
+                            </div>
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Entry, SL, TP -->
+            <div class="grid grid-cols-3 gap-2">
+                <div>
+                    <label class="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">Entry</label>
+                    {{ form.entry_price }}
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">Stop Loss</label>
+                    {{ form.stop_loss }}
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">Take Profit</label>
+                    {{ form.take_profit }}
+                </div>
+            </div>
+
+            <!-- Timeframe & Notes -->
+            <div>
+                <label class="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">Timeframe</label>
+                {{ form.timeframe }}
+            </div>
+
+            <div>
+                <label class="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">Notes (Optional)</label>
+                {{ form.notes }}
+            </div>
+
+            <div class="flex gap-3 pt-2">
+                <button type="submit" class="flex-1 py-3 bg-gradient-to-r from-blue-600 to-purple-600 text-white rounded-xl font-medium hover:from-blue-700 hover:to-purple-700 transition shadow-lg">
+                    <i class="fas fa-bell mr-2"></i>Create Signal
+                </button>
+                <button type="button" onclick="document.getElementById('addSignalModal').classList.add('hidden')"
+                        class="px-6 py-3 border border-gray-200 dark:border-gray-700 rounded-xl text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition">
+                    Cancel
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Tab handling
+    let activeTab = 'active';
+    
+    function showTab(tab) {
+        activeTab = tab;
+        // Update content visibility
+        document.getElementById('content-active').classList.toggle('hidden', tab !== 'active');
+        document.getElementById('content-triggered').classList.toggle('hidden', tab !== 'triggered');
+        
+        // Update tab styles
+        const tabs = ['active', 'triggered'];
+        tabs.forEach(t => {
+            const tabEl = document.getElementById('tab-' + t);
+            const span = tabEl.querySelector('span');
+            if (t === tab) {
+                span.className = 'text-blue-600 dark:text-blue-400';
+                // Add indicator
+                if (!tabEl.querySelector('.absolute')) {
+                    const indicator = document.createElement('span');
+                    indicator.className = 'absolute bottom-0 left-0 right-0 h-0.5 bg-gradient-to-r from-blue-600 to-purple-600';
+                    tabEl.appendChild(indicator);
+                }
+            } else {
+                span.className = 'text-gray-500 dark:text-gray-400';
+                const indicator = tabEl.querySelector('.absolute');
+                if (indicator) indicator.remove();
+            }
+        });
+    }
+
+    // Webhook toggle
+    function toggleWebhook(signalId) {
+        const div = document.getElementById('webhook-' + signalId);
+        const chevron = document.getElementById('chevron-' + signalId);
+        if (div.classList.contains('hidden')) {
+            div.classList.remove('hidden');
+            chevron.classList.remove('fa-chevron-down');
+            chevron.classList.add('fa-chevron-up');
+        } else {
+            div.classList.add('hidden');
+            chevron.classList.remove('fa-chevron-up');
+            chevron.classList.add('fa-chevron-down');
+        }
+    }
+
+    function toggleTemplate(signalId) {
+        document.getElementById('template-' + signalId).classList.toggle('hidden');
+    }
+
+    function copyWebhookUrl(signalId) {
+        const input = document.getElementById('webhook-input-' + signalId);
+        input.select();
+        document.execCommand('copy');
+        showToast('Webhook URL copied!', 'success');
+    }
+
+    function copySignalText(signalId) {
+        const text = document.getElementById('signal-text-' + signalId).value;
+        navigator.clipboard.writeText(text).then(() => {
+            const btn = event.currentTarget;
+            const original = btn.innerHTML;
+            btn.innerHTML = '<i class="fas fa-check"></i>';
+            btn.classList.add('bg-green-100', 'text-green-700', 'border-green-300');
+            setTimeout(() => {
+                btn.innerHTML = original;
+                btn.classList.remove('bg-green-100', 'text-green-700', 'border-green-300');
+            }, 2000);
+            showToast('Signal copied!', 'success');
+        }).catch(() => showToast('Copy failed', 'error'));
+    }
+
+    function confirmTelegramConfig() {
+        {% if not settings.telegram_bot_token or not settings.telegram_chat_id %}
+        return confirm('Telegram not configured. Continue anyway?');
+        {% endif %}
+        return true;
+    }
+
+    function showToast(msg, type) {
+        const toast = document.createElement('div');
+        toast.className = `fixed bottom-4 right-4 px-4 py-2 rounded-lg text-white ${type === 'success' ? 'bg-green-600' : 'bg-red-600'} shadow-lg z-50 animate-fade-in-up`;
+        toast.textContent = msg;
+        document.body.appendChild(toast);
+        setTimeout(() => toast.remove(), 3000);
+    }
+
+    // Close modal on backdrop click
+    document.addEventListener('click', function(e) {
+        const modal = document.getElementById('addSignalModal');
+        if (e.target === modal) modal.classList.add('hidden');
+    });
+
+    // Escape key
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') document.getElementById('addSignalModal').classList.add('hidden');
+    });
+
+    // Initialize
+    document.addEventListener('DOMContentLoaded', function() {
+        showTab(window.location.hash === '#triggered' ? 'triggered' : 'active');
+    });
+</script>
+
+<style>
+    @keyframes slideUp {
+        from { transform: translateY(100%); }
+        to { transform: translateY(0); }
+    }
+    @keyframes fadeInUp {
+        from { opacity: 0; transform: translateY(20px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-slide-up {
+        animation: slideUp 0.3s ease-out;
+    }
+    .animate-fade-in-up {
+        animation: fadeInUp 0.2s ease-out;
+    }
+</style>
+{% endblock %}

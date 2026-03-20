@@ -1,0 +1,352 @@
+{% extends 'trading/base.html' %}
+
+{% block title %}Analytics - Trader's Hub{% endblock %}
+{% block page_title %}Analytics{% endblock %}
+
+{% block authenticated_content %}
+<div class="max-w-7xl mx-auto px-4 pb-24">
+    
+    <!-- Header Stats - Premium Cards -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+        <!-- Win Rate Card -->
+        <div class="bg-white dark:bg-trading-card rounded-2xl p-5 shadow-lg border border-gray-100 dark:border-trading-border hover-scale">
+            <div class="flex items-center justify-between mb-3">
+                <div class="w-12 h-12 bg-gradient-to-br from-green-500 to-green-600 rounded-xl flex items-center justify-center shadow-lg shadow-green-500/20">
+                    <i class="fas fa-arrow-trend-up text-white text-xl"></i>
+                </div>
+                <span class="text-xs font-medium px-2.5 py-1 bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400 rounded-full">Win Rate</span>
+            </div>
+            <div class="text-3xl font-bold text-gray-900 dark:text-white mb-1">{{ win_rate|floatformat:1 }}%</div>
+            <div class="text-sm text-gray-500 dark:text-gray-400">
+                <span class="text-green-600 dark:text-green-400 font-medium">{{ winning_trades }}W</span> / 
+                <span class="text-red-600 dark:text-red-400 font-medium">{{ losing_trades }}L</span>
+            </div>
+        </div>
+
+        <!-- Total P&L Card -->
+        <div class="bg-white dark:bg-trading-card rounded-2xl p-5 shadow-lg border border-gray-100 dark:border-trading-border hover-scale">
+            <div class="flex items-center justify-between mb-3">
+                <div class="w-12 h-12 bg-gradient-to-br {% if total_pnl >= 0 %}from-green-500 to-green-600{% else %}from-red-500 to-red-600{% endif %} rounded-xl flex items-center justify-center shadow-lg {% if total_pnl >= 0 %}shadow-green-500/20{% else %}shadow-red-500/20{% endif %}">
+                    <i class="fas fa-chart-line text-white text-xl"></i>
+                </div>
+                <span class="text-xs font-medium px-2.5 py-1 {% if total_pnl >= 0 %}bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400{% else %}bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400{% endif %} rounded-full">Total P&L</span>
+            </div>
+            <div class="text-3xl font-bold {% if total_pnl >= 0 %}text-green-600 dark:text-green-400{% else %}text-red-600 dark:text-red-400{% endif %} mb-1">
+                {% if total_pnl >= 0 %}+{% endif %}{% if settings.currency == 'USD' %}${% elif settings.currency == 'EUR' %}€{% endif %}{{ total_pnl|floatformat:2 }}
+            </div>
+            <div class="text-sm text-gray-500 dark:text-gray-400">All time performance</div>
+        </div>
+
+        <!-- Avg R:R Card -->
+        <div class="bg-white dark:bg-trading-card rounded-2xl p-5 shadow-lg border border-gray-100 dark:border-trading-border hover-scale">
+            <div class="flex items-center justify-between mb-3">
+                <div class="w-12 h-12 bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl flex items-center justify-center shadow-lg shadow-blue-500/20">
+                    <i class="fas fa-bullseye text-white text-xl"></i>
+                </div>
+                <span class="text-xs font-medium px-2.5 py-1 bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 rounded-full">Avg R:R</span>
+            </div>
+            <div class="text-3xl font-bold text-gray-900 dark:text-white mb-1">{{ avg_risk_reward|floatformat:2 }}</div>
+            <div class="text-sm text-gray-500 dark:text-gray-400">Risk to reward ratio</div>
+        </div>
+
+        <!-- Profit Factor Card -->
+        <div class="bg-white dark:bg-trading-card rounded-2xl p-5 shadow-lg border border-gray-100 dark:border-trading-border hover-scale">
+            <div class="flex items-center justify-between mb-3">
+                <div class="w-12 h-12 bg-gradient-to-br from-purple-500 to-purple-600 rounded-xl flex items-center justify-center shadow-lg shadow-purple-500/20">
+                    <i class="fas fa-chart-bar text-white text-xl"></i>
+                </div>
+                <span class="text-xs font-medium px-2.5 py-1 bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-400 rounded-full">Profit Factor</span>
+            </div>
+            <div class="text-3xl font-bold text-gray-900 dark:text-white mb-1">{{ profit_factor|floatformat:2 }}</div>
+            <div class="text-sm text-gray-500 dark:text-gray-400">Gross profit/loss ratio</div>
+        </div>
+    </div>
+
+    <!-- Charts Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+        <!-- P&L Chart -->
+        <div class="bg-white dark:bg-trading-card rounded-2xl shadow-lg border border-gray-100 dark:border-trading-border overflow-hidden">
+            <div class="p-5 border-b border-gray-100 dark:border-trading-border bg-gray-50/50 dark:bg-gray-700/50">
+                <div class="flex items-center gap-3">
+                    <div class="w-8 h-8 bg-blue-100 dark:bg-blue-900/30 rounded-xl flex items-center justify-center">
+                        <i class="fas fa-chart-line text-blue-600 dark:text-blue-400"></i>
+                    </div>
+                    <h3 class="font-semibold text-gray-900 dark:text-white">Daily P&L (30 Days)</h3>
+                </div>
+            </div>
+            <div class="p-5">
+                {% if daily_stats %}
+                <div class="h-64 flex items-end gap-1 overflow-x-auto pb-4 scrollbar-hide">
+                    {% for day in daily_stats %}
+                    <div class="flex flex-col items-center min-w-[45px] group">
+                        <div class="relative w-full flex justify-center mb-2">
+                            {% if day.pnl != 0 %}
+                            <div class="text-xs font-medium {% if day.pnl >= 0 %}text-green-600 dark:text-green-400{% else %}text-red-600 dark:text-red-400{% endif %} opacity-0 group-hover:opacity-100 transition-opacity">
+                                {% if day.pnl >= 0 %}+{% endif %}{{ day.pnl|floatformat:0 }}
+                            </div>
+                            {% endif %}
+                        </div>
+                        <div class="w-8 flex justify-center">
+                            {% if day.pnl > 0 %}
+                            <div class="w-6 bg-gradient-to-t from-green-500 to-green-400 rounded-t-lg hover:scale-110 transition-transform" 
+                                 style="height: {% widthratio day.pnl max_pnl 120 %}px;"></div>
+                            {% elif day.pnl < 0 %}
+                            <div class="w-6 bg-gradient-to-b from-red-500 to-red-400 rounded-b-lg hover:scale-110 transition-transform" 
+                                 style="height: {% widthratio day.pnl|stringformat:'f'|cut:'-' max_pnl 120 %}px; margin-top: auto;"></div>
+                            {% else %}
+                            <div class="w-6 bg-gray-300 dark:bg-gray-600 rounded" style="height: 2px;"></div>
+                            {% endif %}
+                        </div>
+                        <div class="text-[10px] text-gray-500 dark:text-gray-400 mt-2 transform -rotate-45 origin-top-left whitespace-nowrap">
+                            {{ day.date }}
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="h-64 flex items-center justify-center">
+                    <div class="text-center">
+                        <i class="fas fa-chart-line text-4xl text-gray-300 dark:text-gray-600 mb-3"></i>
+                        <p class="text-gray-500 dark:text-gray-400">No trading data available</p>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Win/Loss Distribution -->
+        <div class="bg-white dark:bg-trading-card rounded-2xl shadow-lg border border-gray-100 dark:border-trading-border overflow-hidden">
+            <div class="p-5 border-b border-gray-100 dark:border-trading-border bg-gray-50/50 dark:bg-gray-700/50">
+                <div class="flex items-center gap-3">
+                    <div class="w-8 h-8 bg-purple-100 dark:bg-purple-900/30 rounded-xl flex items-center justify-center">
+                        <i class="fas fa-chart-pie text-purple-600 dark:text-purple-400"></i>
+                    </div>
+                    <h3 class="font-semibold text-gray-900 dark:text-white">Win/Loss Distribution</h3>
+                </div>
+            </div>
+            <div class="p-5">
+                {% if total_trades > 0 %}
+                <div class="flex flex-col items-center">
+                    <div class="relative w-40 h-40 mb-4">
+                        <!-- Donut Chart -->
+                        <svg viewBox="0 0 36 36" class="w-full h-full transform -rotate-90">
+                            <circle cx="18" cy="18" r="15.9155" fill="none" stroke="#ef4444" stroke-width="3" 
+                                    stroke-dasharray="{{ loss_pct }} {{ 100|add:loss_pct }}"/>
+                            <circle cx="18" cy="18" r="15.9155" fill="none" stroke="#10b981" stroke-width="3" 
+                                    stroke-dasharray="{{ win_pct }} {{ 100|add:win_pct }}" 
+                                    stroke-dashoffset="-{{ loss_pct }}"/>
+                        </svg>
+                        <div class="absolute inset-0 flex items-center justify-center">
+                            <div class="text-center">
+                                <span class="text-2xl font-bold text-gray-900 dark:text-white">{{ win_rate|floatformat:0 }}%</span>
+                                <span class="text-xs text-gray-500 dark:text-gray-400 block">Win Rate</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="flex gap-6">
+                        <div class="flex items-center gap-2">
+                            <div class="w-4 h-4 bg-green-500 rounded-full"></div>
+                            <span class="text-sm text-gray-700 dark:text-gray-300">Wins ({{ winning_trades }})</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <div class="w-4 h-4 bg-red-500 rounded-full"></div>
+                            <span class="text-sm text-gray-700 dark:text-gray-300">Losses ({{ losing_trades }})</span>
+                        </div>
+                    </div>
+                </div>
+                {% else %}
+                <div class="h-64 flex items-center justify-center">
+                    <div class="text-center">
+                        <i class="fas fa-chart-pie text-4xl text-gray-300 dark:text-gray-600 mb-3"></i>
+                        <p class="text-gray-500 dark:text-gray-400">No closed trades yet</p>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Performance by Pair -->
+    <div class="bg-white dark:bg-trading-card rounded-2xl shadow-lg border border-gray-100 dark:border-trading-border overflow-hidden mb-6">
+        <div class="p-5 border-b border-gray-100 dark:border-trading-border bg-gray-50/50 dark:bg-gray-700/50">
+            <div class="flex items-center gap-3">
+                <div class="w-8 h-8 bg-orange-100 dark:bg-orange-900/30 rounded-xl flex items-center justify-center">
+                    <i class="fas fa-chart-bar text-orange-600 dark:text-orange-400"></i>
+                </div>
+                <h3 class="font-semibold text-gray-900 dark:text-white">Performance by Pair</h3>
+            </div>
+        </div>
+        <div class="p-5">
+            <div class="space-y-3">
+                {% for pair in pair_performance|slice:":5" %}
+                <div class="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-700/50 rounded-xl hover:bg-gray-100 dark:hover:bg-gray-700 transition">
+                    <div class="flex items-center gap-4">
+                        <span class="px-3 py-1 text-sm font-medium bg-gray-200 dark:bg-gray-600 rounded-lg">{{ pair.pair }}</span>
+                        <span class="text-sm text-gray-500 dark:text-gray-400">{{ pair.trades }} trades</span>
+                    </div>
+                    <div class="flex items-center gap-4">
+                        <span class="text-sm font-bold {% if pair.pnl >= 0 %}text-green-600 dark:text-green-400{% else %}text-red-600 dark:text-red-400{% endif %}">
+                            {% if pair.pnl >= 0 %}+{% endif %}{% if settings.currency == 'USD' %}${% elif settings.currency == 'EUR' %}€{% endif %}{{ pair.pnl|floatformat:2 }}
+                        </span>
+                        <span class="text-xs px-2 py-1 {% if pair.win_rate >= 50 %}bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400{% else %}bg-orange-100 dark:bg-orange-900/30 text-orange-700 dark:text-orange-400{% endif %} rounded-full">
+                            {{ pair.win_rate|floatformat:0 }}% WR
+                        </span>
+                    </div>
+                </div>
+                {% empty %}
+                <div class="text-center py-12">
+                    <i class="fas fa-chart-bar text-4xl text-gray-300 dark:text-gray-600 mb-3"></i>
+                    <p class="text-gray-500 dark:text-gray-400">No pair data available</p>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Detailed Statistics Grid -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+        <!-- Trading Statistics -->
+        <div class="bg-white dark:bg-trading-card rounded-2xl shadow-lg border border-gray-100 dark:border-trading-border overflow-hidden">
+            <div class="p-5 border-b border-gray-100 dark:border-trading-border bg-gray-50/50 dark:bg-gray-700/50">
+                <div class="flex items-center gap-3">
+                    <div class="w-8 h-8 bg-blue-100 dark:bg-blue-900/30 rounded-xl flex items-center justify-center">
+                        <i class="fas fa-chart-simple text-blue-600 dark:text-blue-400"></i>
+                    </div>
+                    <h3 class="font-semibold text-gray-900 dark:text-white">Trading Statistics</h3>
+                </div>
+            </div>
+            <div class="p-5">
+                <div class="grid grid-cols-2 gap-4">
+                    <div class="bg-gray-50 dark:bg-gray-700/50 rounded-xl p-4">
+                        <span class="text-xs text-gray-500 dark:text-gray-400">Average Profit</span>
+                        <div class="text-xl font-bold text-green-600 dark:text-green-400 mt-1">+{% if settings.currency == 'USD' %}${% elif settings.currency == 'EUR' %}€{% endif %}{{ avg_profit|floatformat:2 }}</div>
+                    </div>
+                    <div class="bg-gray-50 dark:bg-gray-700/50 rounded-xl p-4">
+                        <span class="text-xs text-gray-500 dark:text-gray-400">Average Loss</span>
+                        <div class="text-xl font-bold text-red-600 dark:text-red-400 mt-1">{% if settings.currency == 'USD' %}${% elif settings.currency == 'EUR' %}€{% endif %}{{ avg_loss|floatformat:2 }}</div>
+                    </div>
+                    <div class="bg-gray-50 dark:bg-gray-700/50 rounded-xl p-4">
+                        <span class="text-xs text-gray-500 dark:text-gray-400">Total Trades</span>
+                        <div class="text-xl font-bold text-gray-900 dark:text-white mt-1">{{ total_trades }}</div>
+                    </div>
+                    <div class="bg-gray-50 dark:bg-gray-700/50 rounded-xl p-4">
+                        <span class="text-xs text-gray-500 dark:text-gray-400">Open Trades</span>
+                        <div class="text-xl font-bold text-gray-900 dark:text-white mt-1">{{ open_trades }}</div>
+                    </div>
+                    <div class="bg-gray-50 dark:bg-gray-700/50 rounded-xl p-4">
+                        <span class="text-xs text-gray-500 dark:text-gray-400">Expectancy</span>
+                        <div class="text-xl font-bold {% if expectancy >= 0 %}text-green-600 dark:text-green-400{% else %}text-red-600 dark:text-red-400{% endif %} mt-1">
+                            {% if expectancy >= 0 %}+{% endif %}{% if settings.currency == 'USD' %}${% elif settings.currency == 'EUR' %}€{% endif %}{{ expectancy|floatformat:2 }}
+                        </div>
+                    </div>
+                    <div class="bg-gray-50 dark:bg-gray-700/50 rounded-xl p-4">
+                        <span class="text-xs text-gray-500 dark:text-gray-400">Max Streak</span>
+                        <div class="text-xl font-bold text-gray-900 dark:text-white mt-1">
+                            <span class="text-green-600 dark:text-green-400">{{ max_win_streak }}W</span> / 
+                            <span class="text-red-600 dark:text-red-400">{{ max_loss_streak }}L</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Best/Worst Trades -->
+        <div class="bg-white dark:bg-trading-card rounded-2xl shadow-lg border border-gray-100 dark:border-trading-border overflow-hidden">
+            <div class="p-5 border-b border-gray-100 dark:border-trading-border bg-gray-50/50 dark:bg-gray-700/50">
+                <div class="flex items-center gap-3">
+                    <div class="w-8 h-8 bg-yellow-100 dark:bg-yellow-900/30 rounded-xl flex items-center justify-center">
+                        <i class="fas fa-trophy text-yellow-600 dark:text-yellow-400"></i>
+                    </div>
+                    <h3 class="font-semibold text-gray-900 dark:text-white">Best & Worst Trades</h3>
+                </div>
+            </div>
+            <div class="p-5">
+                <div class="space-y-4">
+                    {% if best_trade %}
+                    <div class="bg-gradient-to-br from-green-50 to-emerald-50 dark:from-green-900/20 dark:to-emerald-900/20 rounded-xl p-4 border border-green-200 dark:border-green-800">
+                        <div class="flex items-center gap-2 mb-2">
+                            <i class="fas fa-crown text-yellow-500"></i>
+                            <span class="text-sm font-medium text-gray-900 dark:text-white">Best Trade</span>
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <span class="text-lg font-bold text-gray-900 dark:text-white">{{ best_trade.pair }}</span>
+                                <span class="ml-2 text-xs px-2 py-1 {% if best_trade.direction == 'BUY' %}bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400{% else %}bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400{% endif %} rounded">
+                                    {{ best_trade.direction }}
+                                </span>
+                            </div>
+                            <span class="text-lg font-bold text-green-600 dark:text-green-400">+{% if settings.currency == 'USD' %}${% elif settings.currency == 'EUR' %}€{% endif %}{{ best_trade.pnl|floatformat:2 }}</span>
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    {% if worst_trade %}
+                    <div class="bg-gradient-to-br from-red-50 to-orange-50 dark:from-red-900/20 dark:to-orange-900/20 rounded-xl p-4 border border-red-200 dark:border-red-800">
+                        <div class="flex items-center gap-2 mb-2">
+                            <i class="fas fa-chart-line text-red-500 rotate-180"></i>
+                            <span class="text-sm font-medium text-gray-900 dark:text-white">Worst Trade</span>
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <span class="text-lg font-bold text-gray-900 dark:text-white">{{ worst_trade.pair }}</span>
+                                <span class="ml-2 text-xs px-2 py-1 {% if worst_trade.direction == 'BUY' %}bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400{% else %}bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400{% endif %} rounded">
+                                    {{ worst_trade.direction }}
+                                </span>
+                            </div>
+                            <span class="text-lg font-bold text-red-600 dark:text-red-400">{% if settings.currency == 'USD' %}${% elif settings.currency == 'EUR' %}€{% endif %}{{ worst_trade.pnl|floatformat:2 }}</span>
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Task Completion -->
+    <div class="bg-white dark:bg-trading-card rounded-2xl shadow-lg border border-gray-100 dark:border-trading-border overflow-hidden">
+        <div class="p-5 border-b border-gray-100 dark:border-trading-border bg-gray-50/50 dark:bg-gray-700/50">
+            <div class="flex items-center gap-3">
+                <div class="w-8 h-8 bg-indigo-100 dark:bg-indigo-900/30 rounded-xl flex items-center justify-center">
+                    <i class="fas fa-calendar-check text-indigo-600 dark:text-indigo-400"></i>
+                </div>
+                <h3 class="font-semibold text-gray-900 dark:text-white">Task Completion</h3>
+            </div>
+        </div>
+        <div class="p-5">
+            <div class="flex items-center justify-between mb-4">
+                <span class="text-sm text-gray-600 dark:text-gray-400">Completion Rate</span>
+                <span class="text-2xl font-bold text-gray-900 dark:text-white">{{ task_completion_rate|floatformat:0 }}%</span>
+            </div>
+            <div class="w-full h-3 bg-gray-200 dark:bg-gray-700 rounded-full mb-6 overflow-hidden">
+                <div class="h-full bg-gradient-to-r from-blue-500 to-indigo-600 rounded-full transition-all duration-500" 
+                     style="width: {{ task_completion_rate }}%"></div>
+            </div>
+            <div class="grid grid-cols-3 gap-4 text-center">
+                <div class="bg-gray-50 dark:bg-gray-700/50 rounded-xl p-3">
+                    <div class="text-2xl font-bold text-gray-900 dark:text-white">{{ tasks_total }}</div>
+                    <div class="text-xs text-gray-500 dark:text-gray-400">Total</div>
+                </div>
+                <div class="bg-gray-50 dark:bg-gray-700/50 rounded-xl p-3">
+                    <div class="text-2xl font-bold text-green-600 dark:text-green-400">{{ tasks_completed }}</div>
+                    <div class="text-xs text-gray-500 dark:text-gray-400">Done</div>
+                </div>
+                <div class="bg-gray-50 dark:bg-gray-700/50 rounded-xl p-3">
+                    <div class="text-2xl font-bold text-orange-600 dark:text-orange-400">{{ tasks_pending }}</div>
+                    <div class="text-xs text-gray-500 dark:text-gray-400">Pending</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add this CSS for hover effects -->
+<style>
+    .hover-scale {
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .hover-scale:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+    }
+</style>
+{% endblock %}

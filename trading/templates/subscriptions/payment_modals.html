@@ -1,0 +1,249 @@
+<!-- Stripe Payment Modal -->
+<div id="stripe-modal" class="hidden fixed inset-0 z-50 modal-backdrop">
+    <div class="fixed inset-0 bg-black/50" onclick="closePaymentModal('stripe-modal')"></div>
+    <div class="fixed inset-0 flex items-center justify-center p-4 pointer-events-none">
+        <div class="bg-white dark:bg-trading-card rounded-2xl shadow-2xl max-w-md w-full pointer-events-auto">
+            <div class="p-6 border-b border-gray-200 dark:border-trading-border">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-3">
+                        <i class="fab fa-stripe text-3xl text-blue-500"></i>
+                        <h3 class="text-xl font-bold text-gray-900 dark:text-white">Pay with Stripe</h3>
+                    </div>
+                    <button onclick="closePaymentModal('stripe-modal')" class="text-gray-500 hover:text-gray-700 dark:text-gray-400">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+            </div>
+            <div class="p-6">
+                <form id="stripe-payment-form" method="post" action="{% url 'create_stripe_payment' %}">
+                    {% csrf_token %}
+                    <input type="hidden" name="plan_id" id="stripe-plan-id" value="">
+                    
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Card Number</label>
+                            <div id="stripe-card-element" class="p-3 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800"></div>
+                        </div>
+                        
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Expiry Date</label>
+                                <div id="stripe-expiry-element" class="p-3 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800"></div>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">CVC</label>
+                                <div id="stripe-cvc-element" class="p-3 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800"></div>
+                            </div>
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Cardholder Name</label>
+                            <input type="text" name="cardholder_name" required class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-gray-800 dark:text-white">
+                        </div>
+                        
+                        <div class="bg-blue-50 dark:bg-blue-900/20 p-3 rounded-lg">
+                            <p class="text-xs text-blue-700 dark:text-blue-300">
+                                <i class="fas fa-lock mr-1"></i> Your payment info is securely processed by Stripe.
+                            </p>
+                        </div>
+                        
+                        <button type="submit" class="w-full py-3 bg-gradient-to-r from-blue-600 to-purple-600 text-white rounded-xl font-medium hover:from-blue-700 hover:to-purple-700 transition shadow-lg">
+                            Pay Now
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- PayPal Payment Modal -->
+<div id="paypal-modal" class="hidden fixed inset-0 z-50 modal-backdrop">
+    <div class="fixed inset-0 bg-black/50" onclick="closePaymentModal('paypal-modal')"></div>
+    <div class="fixed inset-0 flex items-center justify-center p-4 pointer-events-none">
+        <div class="bg-white dark:bg-trading-card rounded-2xl shadow-2xl max-w-md w-full pointer-events-auto">
+            <div class="p-6 border-b border-gray-200 dark:border-trading-border">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-3">
+                        <i class="fab fa-paypal text-3xl text-blue-700"></i>
+                        <h3 class="text-xl font-bold text-gray-900 dark:text-white">Pay with PayPal</h3>
+                    </div>
+                    <button onclick="closePaymentModal('paypal-modal')" class="text-gray-500 hover:text-gray-700 dark:text-gray-400">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+            </div>
+            <div class="p-6">
+                <form method="post" action="{% url 'create_paypal_payment' %}">
+                    {% csrf_token %}
+                    <input type="hidden" name="plan_id" id="paypal-plan-id" value="">
+                    
+                    <div class="space-y-4">
+                        <div class="text-center py-4">
+                            <i class="fab fa-paypal text-6xl text-blue-600 mb-3"></i>
+                            <p class="text-gray-600 dark:text-gray-400">You'll be redirected to PayPal to complete your payment securely.</p>
+                        </div>
+                        
+                        <div class="bg-yellow-50 dark:bg-yellow-900/20 p-3 rounded-lg">
+                            <p class="text-xs text-yellow-700 dark:text-yellow-300">
+                                <i class="fas fa-info-circle mr-1"></i> You can pay with your PayPal balance, credit card, or bank account.
+                            </p>
+                        </div>
+                        
+                        <button type="submit" class="w-full py-3 bg-gradient-to-r from-blue-600 to-purple-600 text-white rounded-xl font-medium hover:from-blue-700 hover:to-purple-700 transition shadow-lg">
+                            Continue to PayPal
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Binance Payment Modal -->
+<div id="binance-modal" class="hidden fixed inset-0 z-50 modal-backdrop">
+    <div class="fixed inset-0 bg-black/50" onclick="closePaymentModal('binance-modal')"></div>
+    <div class="fixed inset-0 flex items-center justify-center p-4 pointer-events-none">
+        <div class="bg-white dark:bg-trading-card rounded-2xl shadow-2xl max-w-md w-full pointer-events-auto">
+            <div class="p-6 border-b border-gray-200 dark:border-trading-border">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-3">
+                        <i class="fab fa-bitcoin text-3xl text-orange-500"></i>
+                        <h3 class="text-xl font-bold text-gray-900 dark:text-white">Pay with Binance</h3>
+                    </div>
+                    <button onclick="closePaymentModal('binance-modal')" class="text-gray-500 hover:text-gray-700 dark:text-gray-400">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+            </div>
+            <div class="p-6">
+                <form method="post" action="{% url 'create_binance_payment' %}">
+                    {% csrf_token %}
+                    <input type="hidden" name="plan_id" id="binance-plan-id" value="">
+                    
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Select Cryptocurrency</label>
+                            <select name="crypto_currency" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-gray-800 dark:text-white">
+                                <option value="USDT">USDT (Tether)</option>
+                                <option value="BTC">Bitcoin (BTC)</option>
+                                <option value="ETH">Ethereum (ETH)</option>
+                                <option value="BNB">BNB</option>
+                            </select>
+                        </div>
+                        
+                        <div class="bg-orange-50 dark:bg-orange-900/20 p-4 rounded-lg">
+                            <p class="text-sm text-orange-700 dark:text-orange-300 font-medium mb-2">Send payment to:</p>
+                            <div class="bg-white dark:bg-gray-800 p-3 rounded border border-orange-200 dark:border-orange-800">
+                                <p class="font-mono text-xs break-all" id="binance-wallet-address">bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh</p>
+                            </div>
+                            <button type="button" onclick="copyWalletAddress()" class="mt-2 text-xs text-orange-600 dark:text-orange-400 hover:underline">
+                                <i class="fas fa-copy mr-1"></i> Copy Address
+                            </button>
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Transaction ID (TXID)</label>
+                            <input type="text" name="txid" required class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-gray-800 dark:text-white" placeholder="Paste your transaction ID here">
+                        </div>
+                        
+                        <div class="bg-blue-50 dark:bg-blue-900/20 p-3 rounded-lg">
+                            <p class="text-xs text-blue-700 dark:text-blue-300">
+                                <i class="fas fa-clock mr-1"></i> Your subscription will be activated after 1 network confirmation (usually 5-10 minutes).
+                            </p>
+                        </div>
+                        
+                        <button type="submit" class="w-full py-3 bg-gradient-to-r from-orange-600 to-red-600 text-white rounded-xl font-medium hover:from-orange-700 hover:to-red-700 transition shadow-lg">
+                            Submit Payment
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- M-Pesa Payment Modal -->
+<div id="mpesa-modal" class="hidden fixed inset-0 z-50 modal-backdrop">
+    <div class="fixed inset-0 bg-black/50" onclick="closePaymentModal('mpesa-modal')"></div>
+    <div class="fixed inset-0 flex items-center justify-center p-4 pointer-events-none">
+        <div class="bg-white dark:bg-trading-card rounded-2xl shadow-2xl max-w-md w-full pointer-events-auto">
+            <div class="p-6 border-b border-gray-200 dark:border-trading-border">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-3">
+                        <i class="fas fa-mobile-alt text-3xl text-green-600"></i>
+                        <h3 class="text-xl font-bold text-gray-900 dark:text-white">Pay with M-Pesa</h3>
+                    </div>
+                    <button onclick="closePaymentModal('mpesa-modal')" class="text-gray-500 hover:text-gray-700 dark:text-gray-400">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+            </div>
+            <div class="p-6">
+                <form method="post" action="{% url 'create_mpesa_payment' %}" id="mpesa-payment-form">
+                    {% csrf_token %}
+                    <input type="hidden" name="plan_id" id="mpesa-plan-id" value="">
+                    
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Phone Number</label>
+                            <div class="flex">
+                                <span class="inline-flex items-center px-3 bg-gray-100 dark:bg-gray-700 border border-r-0 border-gray-300 dark:border-gray-600 rounded-l-lg text-gray-600 dark:text-gray-300">+254</span>
+                                <input type="tel" name="phone_number" required pattern="[0-9]{9}" maxlength="9" class="flex-1 px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-r-lg focus:ring-2 focus:ring-blue-500 dark:bg-gray-800 dark:text-white" placeholder="712345678">
+                            </div>
+                            <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">Enter your M-Pesa registered phone number (without +254)</p>
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Amount</label>
+                            <input type="text" id="mpesa-amount" readonly class="w-full px-3 py-2 bg-gray-100 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg text-gray-600 dark:text-gray-300">
+                        </div>
+                        
+                        <div class="bg-green-50 dark:bg-green-900/20 p-4 rounded-lg">
+                            <div class="flex items-center gap-3 mb-2">
+                                <i class="fas fa-mobile-alt text-green-600 text-xl"></i>
+                                <div>
+                                    <p class="text-sm font-medium text-green-700 dark:text-green-300">STK Push Sent to Your Phone</p>
+                                    <p class="text-xs text-green-600 dark:text-green-400">Enter your M-Pesa PIN on your phone to complete payment</p>
+                                </div>
+                            </div>
+                            <div class="flex justify-center">
+                                <div class="animate-pulse flex space-x-1">
+                                    <div class="w-2 h-2 bg-green-500 rounded-full"></div>
+                                    <div class="w-2 h-2 bg-green-500 rounded-full"></div>
+                                    <div class="w-2 h-2 bg-green-500 rounded-full"></div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="bg-blue-50 dark:bg-blue-900/20 p-3 rounded-lg">
+                            <p class="text-xs text-blue-700 dark:text-blue-300">
+                                <i class="fas fa-shield-alt mr-1"></i> Your payment is secured by M-Pesa's encryption. We never see your PIN.
+                            </p>
+                        </div>
+                        
+                        <button type="submit" class="w-full py-3 bg-gradient-to-r from-green-600 to-teal-600 text-white rounded-xl font-medium hover:from-green-700 hover:to-teal-700 transition shadow-lg">
+                            <i class="fas fa-mobile-alt mr-2"></i> Request Payment
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Copy wallet address function for Binance
+    function copyWalletAddress() {
+        const address = document.getElementById('binance-wallet-address').innerText;
+        navigator.clipboard.writeText(address).then(() => {
+            alert('Wallet address copied to clipboard!');
+        });
+    }
+    
+    // Update M-Pesa amount based on selected plan (to be implemented with JavaScript)
+    document.addEventListener('DOMContentLoaded', function() {
+        // This would be populated dynamically based on selected plan
+        // For now, it's handled by the backend
+    });
+</script>

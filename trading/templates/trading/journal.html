@@ -1,0 +1,488 @@
+{% extends 'trading/base.html' %}
+
+{% block title %}Trading Journal - Trader's Hub{% endblock %}
+{% block page_title %}Journal{% endblock %}
+
+{% block authenticated_content %}
+<div class="max-w-7xl mx-auto px-4 pb-24">
+    
+    <!-- Header Stats -->
+    <div class="grid grid-cols-3 gap-4 mb-6">
+        <div class="bg-gradient-to-br from-blue-600 to-purple-600 rounded-2xl p-5 text-white shadow-lg">
+            <div class="flex items-center justify-between mb-2">
+                <div class="w-10 h-10 bg-white/20 backdrop-blur rounded-xl flex items-center justify-center">
+                    <i class="fas fa-chart-line text-white text-lg"></i>
+                </div>
+                <span class="text-2xl font-bold">{{ trades.count }}</span>
+            </div>
+            <div class="text-sm opacity-90">Total Trades</div>
+        </div>
+        
+        <div class="bg-gradient-to-br from-emerald-600 to-teal-600 rounded-2xl p-5 text-white shadow-lg">
+            <div class="flex items-center justify-between mb-2">
+                <div class="w-10 h-10 bg-white/20 backdrop-blur rounded-xl flex items-center justify-center">
+                    <i class="fas fa-door-open text-white text-lg"></i>
+                </div>
+                <span class="text-2xl font-bold">{{ open_trades_count }}</span>
+            </div>
+            <div class="text-sm opacity-90">Open Positions</div>
+        </div>
+        
+        <div class="bg-gradient-to-br from-amber-600 to-orange-600 rounded-2xl p-5 text-white shadow-lg">
+            <div class="flex items-center justify-between mb-2">
+                <div class="w-10 h-10 bg-white/20 backdrop-blur rounded-xl flex items-center justify-center">
+                    <i class="fas fa-percent text-white text-lg"></i>
+                </div>
+                <span class="text-2xl font-bold">{{ win_rate|floatformat:1 }}%</span>
+            </div>
+            <div class="text-sm opacity-90">Win Rate</div>
+        </div>
+    </div>
+
+    <!-- Search, Filter & Add Trade -->
+    <div class="flex flex-col sm:flex-row gap-3 mb-6">
+        <form method="get" class="flex-1">
+            <div class="relative">
+                <i class="fas fa-search absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"></i>
+                <input type="text" name="search" value="{{ search_query }}" 
+                       placeholder="Search by pair or strategy..." 
+                       class="w-full pl-11 pr-4 py-3 bg-white dark:bg-trading-card border border-gray-200 dark:border-trading-border rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 dark:text-white">
+            </div>
+        </form>
+        
+        <div class="flex gap-2">
+            <form method="get">
+                <select name="status" onchange="this.form.submit()" 
+                        class="px-4 py-3 bg-white dark:bg-trading-card border border-gray-200 dark:border-trading-border rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 dark:text-white appearance-none cursor-pointer min-w-[120px]">
+                    <option value="ALL" {% if status_filter == 'ALL' %}selected{% endif %}>All Trades</option>
+                    <option value="OPEN" {% if status_filter == 'OPEN' %}selected{% endif %}>Open</option>
+                    <option value="CLOSED" {% if status_filter == 'CLOSED' %}selected{% endif %}>Closed</option>
+                </select>
+            </form>
+            
+            <button onclick="document.getElementById('addTradeModal').classList.remove('hidden')" 
+                    class="px-5 py-3 bg-gradient-to-r from-blue-600 to-purple-600 text-white rounded-xl font-medium hover:from-blue-700 hover:to-purple-700 transition-all shadow-lg shadow-blue-600/20 flex items-center gap-2">
+                <i class="fas fa-plus"></i>
+                <span class="hidden sm:inline">Add Trade</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- View Toggle -->
+    <div class="flex items-center justify-between mb-4">
+        <h2 class="text-xl font-bold text-gray-900 dark:text-white">Your Trades</h2>
+        <div class="flex gap-2 bg-gray-100 dark:bg-trading-card p-1 rounded-xl">
+            <button id="listViewBtn" 
+                    class="px-4 py-2 text-sm font-medium rounded-lg transition-all flex items-center gap-2 bg-blue-600 text-white shadow-md">
+                <i class="fas fa-list"></i>
+                <span class="hidden sm:inline">List</span>
+            </button>
+            <button id="gridViewBtn" 
+                    class="px-4 py-2 text-sm font-medium rounded-lg transition-all flex items-center gap-2 text-gray-600 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-700">
+                <i class="fas fa-th-large"></i>
+                <span class="hidden sm:inline">Grid</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- List View -->
+    <div id="listView" class="space-y-3">
+        {% for trade in trades %}
+        <div class="bg-white dark:bg-trading-card rounded-xl shadow-lg border border-gray-100 dark:border-trading-border overflow-hidden hover:shadow-xl transition">
+            <div class="p-4">
+                <!-- Header -->
+                <div class="flex items-start justify-between mb-3">
+                    <div class="flex items-center gap-3">
+                        <span class="px-3 py-1.5 text-xs font-medium rounded-lg 
+                            {% if trade.direction == 'BUY' %}bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 border border-blue-200 dark:border-blue-800
+                            {% else %}bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400 border border-red-200 dark:border-red-800{% endif %}">
+                            <i class="fas fa-{% if trade.direction == 'BUY' %}arrow-up{% else %}arrow-down{% endif %} mr-1"></i>{{ trade.direction }}
+                        </span>
+                        <span class="font-bold text-lg text-gray-900 dark:text-white">{{ trade.pair }}</span>
+                        <span class="px-2 py-1 text-xs bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 rounded-full">
+                            {{ trade.status }}
+                        </span>
+                    </div>
+                    <span class="font-bold {% if trade.pnl >= 0 %}text-green-600 dark:text-green-400{% else %}text-red-600 dark:text-red-400{% endif %}">
+                        {% if trade.pnl %}
+                            {% if trade.pnl >= 0 %}+{% endif %}{% if settings.currency == 'USD' %}${% elif settings.currency == 'EUR' %}€{% endif %}{{ trade.pnl|floatformat:2 }}
+                        {% else %}
+                            Open
+                        {% endif %}
+                    </span>
+                </div>
+
+                <!-- Price Levels -->
+                <div class="grid grid-cols-3 gap-3 mb-4">
+                    <div class="bg-gray-50 dark:bg-gray-700/50 rounded-xl p-3 text-center">
+                        <div class="text-xs text-gray-500 dark:text-gray-400 mb-1">Entry</div>
+                        <div class="font-semibold text-gray-900 dark:text-white">{{ trade.entry_price }}</div>
+                    </div>
+                    <div class="bg-red-50 dark:bg-red-900/20 rounded-xl p-3 text-center">
+                        <div class="text-xs text-red-600 dark:text-red-400 mb-1">Stop Loss</div>
+                        <div class="font-semibold text-red-700 dark:text-red-400">{{ trade.stop_loss }}</div>
+                    </div>
+                    <div class="bg-green-50 dark:bg-green-900/20 rounded-xl p-3 text-center">
+                        <div class="text-xs text-green-600 dark:text-green-400 mb-1">Take Profit</div>
+                        <div class="font-semibold text-green-700 dark:text-green-400">{{ trade.take_profit }}</div>
+                    </div>
+                </div>
+
+                <!-- Footer -->
+                <div class="flex items-center justify-between pt-3 border-t border-gray-100 dark:border-trading-border">
+                    <div class="text-xs text-gray-500 dark:text-gray-400">
+                        <i class="fas fa-calendar-alt mr-1"></i>{{ trade.open_date|date:"M d, Y" }} 
+                        • {{ trade.lot_size }} lots 
+                        • R:R {{ trade.risk_reward|floatformat:2 }}
+                    </div>
+                    <div class="flex gap-2">
+                        {% if trade.screenshot %}
+                        <span class="px-2 py-1 text-xs bg-gray-100 dark:bg-gray-700 rounded-lg text-gray-600 dark:text-gray-300">
+                            <i class="fas fa-image mr-1"></i>IMG
+                        </span>
+                        {% endif %}
+                        {% if trade.status == 'OPEN' %}
+                        <button onclick="document.getElementById('closeTradeModal{{ trade.id }}').classList.remove('hidden')" 
+                                class="px-3 py-1.5 text-xs border border-gray-200 dark:border-gray-700 rounded-lg hover:bg-amber-50 dark:hover:bg-amber-900/20 text-amber-600 dark:text-amber-400 transition">
+                            <i class="fas fa-door-closed mr-1"></i>Close
+                        </button>
+                        {% endif %}
+                        <a href="{% url 'delete_trade' trade.id %}" 
+                           onclick="return confirm('Delete this trade?')"
+                           class="px-3 py-1.5 text-xs border border-gray-200 dark:border-gray-700 rounded-lg hover:bg-red-50 dark:hover:bg-red-900/20 text-red-600 dark:text-red-400 transition">
+                            <i class="fas fa-trash"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <div class="bg-white dark:bg-trading-card rounded-xl shadow-lg p-12 text-center border border-gray-100 dark:border-trading-border">
+            <div class="w-20 h-20 mx-auto bg-gray-100 dark:bg-gray-700 rounded-full flex items-center justify-center mb-4">
+                <i class="fas fa-chart-line text-3xl text-gray-400 dark:text-gray-500"></i>
+            </div>
+            <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-2">No trades yet</h3>
+            <p class="text-sm text-gray-500 dark:text-gray-400 mb-4">Start by adding your first trade</p>
+            <button onclick="document.getElementById('addTradeModal').classList.remove('hidden')" 
+                    class="px-6 py-2.5 bg-gradient-to-r from-blue-600 to-purple-600 text-white rounded-xl hover:from-blue-700 hover:to-purple-700 transition shadow-lg shadow-blue-600/20">
+                <i class="fas fa-plus mr-2"></i>Add Trade
+            </button>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Grid View (hidden by default) -->
+    <div id="gridView" class="hidden grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        {% for trade in trades %}
+        <div class="bg-white dark:bg-trading-card rounded-xl shadow-lg border border-gray-100 dark:border-trading-border overflow-hidden hover:shadow-xl transition">
+            <div class="p-4">
+                <!-- Header -->
+                <div class="flex items-start justify-between mb-3">
+                    <div class="flex items-center gap-2">
+                        <span class="px-2 py-1 text-xs font-medium rounded-lg 
+                            {% if trade.direction == 'BUY' %}bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 border border-blue-200 dark:border-blue-800
+                            {% else %}bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400 border border-red-200 dark:border-red-800{% endif %}">
+                            <i class="fas fa-{% if trade.direction == 'BUY' %}arrow-up{% else %}arrow-down{% endif %} mr-1"></i>{{ trade.direction }}
+                        </span>
+                        <span class="font-bold text-gray-900 dark:text-white">{{ trade.pair }}</span>
+                    </div>
+                    <span class="font-bold {% if trade.pnl >= 0 %}text-green-600 dark:text-green-400{% else %}text-red-600 dark:text-red-400{% endif %}">
+                        {% if trade.pnl %}
+                            {% if trade.pnl >= 0 %}+{% endif %}{% if settings.currency == 'USD' %}${% elif settings.currency == 'EUR' %}€{% endif %}{{ trade.pnl|floatformat:2 }}
+                        {% else %}
+                            Open
+                        {% endif %}
+                    </span>
+                </div>
+
+                <div class="mb-3">
+                    <span class="px-2 py-1 text-xs bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 rounded-full">
+                        {{ trade.status }}
+                    </span>
+                </div>
+
+                <!-- Price Levels -->
+                <div class="grid grid-cols-2 gap-2 mb-4">
+                    <div class="bg-gray-50 dark:bg-gray-700/50 rounded-xl p-2 text-center">
+                        <div class="text-xs text-gray-500 dark:text-gray-400">Entry</div>
+                        <div class="font-semibold text-gray-900 dark:text-white">{{ trade.entry_price }}</div>
+                    </div>
+                    <div class="bg-gray-50 dark:bg-gray-700/50 rounded-xl p-2 text-center">
+                        <div class="text-xs text-gray-500 dark:text-gray-400">Current</div>
+                        <div class="font-semibold text-gray-900 dark:text-white">--</div>
+                    </div>
+                </div>
+
+                <!-- Footer -->
+                <div class="flex items-center justify-between pt-3 border-t border-gray-100 dark:border-trading-border">
+                    <div class="text-xs text-gray-500 dark:text-gray-400">
+                        <i class="fas fa-calendar-alt mr-1"></i>{{ trade.open_date|date:"M d" }}
+                    </div>
+                    <div class="flex gap-2">
+                        {% if trade.status == 'OPEN' %}
+                        <button onclick="document.getElementById('closeTradeModal{{ trade.id }}').classList.remove('hidden')" 
+                                class="px-2 py-1 text-xs border border-gray-200 dark:border-gray-700 rounded-lg hover:bg-amber-50 dark:hover:bg-amber-900/20 text-amber-600 dark:text-amber-400 transition">
+                            Close
+                        </button>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<!-- Add Trade Modal - Bottom Sheet Style -->
+<div id="addTradeModal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-end sm:items-center justify-center p-4">
+    <div class="bg-white dark:bg-trading-card rounded-t-2xl sm:rounded-2xl w-full max-w-lg shadow-2xl animate-slide-up">
+        <!-- Handle for mobile -->
+        <div class="sm:hidden w-12 h-1 bg-gray-300 dark:bg-gray-600 rounded-full mx-auto my-3"></div>
+        
+        <div class="p-5 border-b border-gray-100 dark:border-trading-border flex items-center justify-between">
+            <h3 class="font-bold text-lg text-gray-900 dark:text-white">Add New Trade</h3>
+            <button onclick="document.getElementById('addTradeModal').classList.add('hidden')" 
+                    class="w-8 h-8 rounded-lg flex items-center justify-center hover:bg-gray-100 dark:hover:bg-gray-700 transition">
+                <i class="fas fa-times text-gray-500 dark:text-gray-400"></i>
+            </button>
+        </div>
+        
+        <form method="post" enctype="multipart/form-data" class="p-5 space-y-4 max-h-[70vh] overflow-y-auto">
+            {% csrf_token %}
+            
+            <!-- Pair & Direction -->
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">Pair</label>
+                    {{ form.pair }}
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">Direction</label>
+                    <div class="flex gap-2">
+                        <label class="flex-1 cursor-pointer">
+                            <input type="radio" name="direction" value="BUY" checked class="hidden peer">
+                            <div class="text-center py-2.5 border border-gray-200 dark:border-gray-700 rounded-lg peer-checked:bg-gradient-to-r peer-checked:from-blue-600 peer-checked:to-blue-700 peer-checked:text-white peer-checked:border-blue-600 transition text-gray-700 dark:text-gray-300">
+                                <i class="fas fa-arrow-up mr-1"></i>BUY
+                            </div>
+                        </label>
+                        <label class="flex-1 cursor-pointer">
+                            <input type="radio" name="direction" value="SELL" class="hidden peer">
+                            <div class="text-center py-2.5 border border-gray-200 dark:border-gray-700 rounded-lg peer-checked:bg-gradient-to-r peer-checked:from-red-600 peer-checked:to-red-700 peer-checked:text-white peer-checked:border-red-600 transition text-gray-700 dark:text-gray-300">
+                                <i class="fas fa-arrow-down mr-1"></i>SELL
+                            </div>
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Entry, SL, TP -->
+            <div class="grid grid-cols-3 gap-2">
+                <div>
+                    <label class="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">Entry</label>
+                    {{ form.entry_price }}
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">Stop Loss</label>
+                    {{ form.stop_loss }}
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">Take Profit</label>
+                    {{ form.take_profit }}
+                </div>
+            </div>
+
+            <!-- Lot Size, Leverage, Timeframe -->
+            <div class="grid grid-cols-3 gap-2">
+                <div>
+                    <label class="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">Lot Size</label>
+                    {{ form.lot_size }}
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">Leverage</label>
+                    {{ form.leverage }}
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">Timeframe</label>
+                    <div class="relative">
+                        {{ form.timeframe }}
+                        <div class="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none">
+                            <i class="fas fa-chevron-down text-gray-400 text-xs"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Strategy -->
+            <div>
+                <label class="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">Strategy</label>
+                {{ form.strategy }}
+            </div>
+
+            <!-- Notes -->
+            <div>
+                <label class="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">Notes</label>
+                {{ form.notes }}
+            </div>
+
+            <!-- Screenshot -->
+            <div>
+                <label class="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">Screenshot</label>
+                {{ form.screenshot }}
+            </div>
+
+            <!-- Buttons -->
+            <div class="flex gap-3 pt-2">
+                <button type="submit" class="flex-1 py-3 bg-gradient-to-r from-blue-600 to-purple-600 text-white rounded-xl font-medium hover:from-blue-700 hover:to-purple-700 transition shadow-lg">
+                    <i class="fas fa-plus mr-2"></i>Add Trade
+                </button>
+                <button type="button" onclick="document.getElementById('addTradeModal').classList.add('hidden')"
+                        class="px-6 py-3 border border-gray-200 dark:border-gray-700 rounded-xl text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition">
+                    Cancel
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Close Trade Modals - Bottom Sheet Style -->
+{% for trade in trades %}
+{% if trade.status == 'OPEN' %}
+<div id="closeTradeModal{{ trade.id }}" class="hidden fixed inset-0 z-50 bg-black/50 flex items-end sm:items-center justify-center p-4">
+    <div class="bg-white dark:bg-trading-card rounded-t-2xl sm:rounded-2xl w-full max-w-md shadow-2xl animate-slide-up">
+        <!-- Handle for mobile -->
+        <div class="sm:hidden w-12 h-1 bg-gray-300 dark:bg-gray-600 rounded-full mx-auto my-3"></div>
+        
+        <div class="p-5 border-b border-gray-100 dark:border-trading-border flex items-center justify-between">
+            <h3 class="font-bold text-lg text-gray-900 dark:text-white">Close Trade - {{ trade.pair }}</h3>
+            <button onclick="document.getElementById('closeTradeModal{{ trade.id }}').classList.add('hidden')" 
+                    class="w-8 h-8 rounded-lg flex items-center justify-center hover:bg-gray-100 dark:hover:bg-gray-700 transition">
+                <i class="fas fa-times text-gray-500 dark:text-gray-400"></i>
+            </button>
+        </div>
+        
+        <form method="post" action="{% url 'close_trade' trade.id %}" class="p-5 space-y-4">
+            {% csrf_token %}
+            <div>
+                <label class="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">Exit Price</label>
+                <input type="number" name="exit_price" step="0.00001" required
+                       class="w-full px-4 py-3 bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 dark:text-white"
+                       placeholder="Enter exit price">
+            </div>
+            <div class="flex gap-3">
+                <button type="submit" class="flex-1 py-3 bg-gradient-to-r from-green-600 to-emerald-600 text-white rounded-xl font-medium hover:from-green-700 hover:to-emerald-700 transition shadow-lg">
+                    <i class="fas fa-check mr-2"></i>Close Trade
+                </button>
+                <button type="button" onclick="document.getElementById('closeTradeModal{{ trade.id }}').classList.add('hidden')"
+                        class="px-6 py-3 border border-gray-200 dark:border-gray-700 rounded-xl text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition">
+                    Cancel
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endif %}
+{% endfor %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // View Toggle
+    document.addEventListener('DOMContentLoaded', function() {
+        const listBtn = document.getElementById('listViewBtn');
+        const gridBtn = document.getElementById('gridViewBtn');
+        const listView = document.getElementById('listView');
+        const gridView = document.getElementById('gridView');
+
+        if (listBtn && gridBtn && listView && gridView) {
+            // Function to update active state
+            function setActiveView(view) {
+                if (view === 'list') {
+                    listView.classList.remove('hidden');
+                    gridView.classList.add('hidden');
+                    listBtn.classList.add('bg-blue-600', 'text-white', 'shadow-md');
+                    listBtn.classList.remove('text-gray-600', 'dark:text-gray-400', 'hover:bg-gray-200', 'dark:hover:bg-gray-700');
+                    gridBtn.classList.remove('bg-blue-600', 'text-white', 'shadow-md');
+                    gridBtn.classList.add('text-gray-600', 'dark:text-gray-400', 'hover:bg-gray-200', 'dark:hover:bg-gray-700');
+                } else {
+                    gridView.classList.remove('hidden');
+                    listView.classList.add('hidden');
+                    gridBtn.classList.add('bg-blue-600', 'text-white', 'shadow-md');
+                    gridBtn.classList.remove('text-gray-600', 'dark:text-gray-400', 'hover:bg-gray-200', 'dark:hover:bg-gray-700');
+                    listBtn.classList.remove('bg-blue-600', 'text-white', 'shadow-md');
+                    listBtn.classList.add('text-gray-600', 'dark:text-gray-400', 'hover:bg-gray-200', 'dark:hover:bg-gray-700');
+                }
+            }
+
+            listBtn.addEventListener('click', function(e) {
+                e.preventDefault();
+                setActiveView('list');
+            });
+
+            gridBtn.addEventListener('click', function(e) {
+                e.preventDefault();
+                setActiveView('grid');
+            });
+
+            // Default to list view
+            setActiveView('list');
+        }
+
+        // Modal close on backdrop click
+        document.addEventListener('click', function(e) {
+            const modals = document.querySelectorAll('[id$="Modal"], [id^="closeTradeModal"]');
+            modals.forEach(modal => {
+                if (e.target === modal) {
+                    modal.classList.add('hidden');
+                }
+            });
+        });
+
+        // Escape key
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                const modals = document.querySelectorAll('[id$="Modal"], [id^="closeTradeModal"]:not(.hidden)');
+                modals.forEach(modal => modal.classList.add('hidden'));
+            }
+        });
+    });
+
+    // Mobile touch fixes (simplified - most issues resolved by new design)
+    document.addEventListener('DOMContentLoaded', function() {
+        // Ensure all buttons have proper touch handling
+        const buttons = document.querySelectorAll('button, [onclick]');
+        buttons.forEach(btn => {
+            btn.addEventListener('touchstart', function(e) {
+                // Allow default but prevent double-tap zoom
+                if (e.touches.length > 1) {
+                    e.preventDefault();
+                }
+            }, { passive: false });
+        });
+    });
+</script>
+
+<style>
+    @keyframes slideUp {
+        from { transform: translateY(100%); }
+        to { transform: translateY(0); }
+    }
+    .animate-slide-up {
+        animation: slideUp 0.3s ease-out;
+    }
+
+    /* Custom scrollbar for modals */
+    .overflow-y-auto::-webkit-scrollbar {
+        width: 4px;
+    }
+    .overflow-y-auto::-webkit-scrollbar-track {
+        background: transparent;
+    }
+    .overflow-y-auto::-webkit-scrollbar-thumb {
+        background: #cbd5e1;
+        border-radius: 2px;
+    }
+    .dark .overflow-y-auto::-webkit-scrollbar-thumb {
+        background: #4b5563;
+    }
+</style>
+{% endblock %}

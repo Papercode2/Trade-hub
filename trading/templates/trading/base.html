@@ -1,0 +1,513 @@
+{% load math_filters %}
+{% load static %}
+<!DOCTYPE html>
+<html lang="en" class="{% if settings.dark_mode %}dark{% endif %}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes">
+    <meta name="theme-color" content="#2563eb">
+    
+    <!-- PWA Manifest -->
+<link rel="manifest" href="https://progressier.app/lEniHZ36hfkN4gae9ITz/progressier.json"/>
+<script defer src="https://progressier.app/lEniHZ36hfkN4gae9ITz/script.js"></script> 
+    <!-- Apple Touch Icons for iOS -->
+    <link rel="apple-touch-icon" href="{% static 'trading/icons/icon-192.png' %}">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    
+    <title>{% block title %}Trader's Hub{% endblock %}</title>
+    
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        'sans': ['Inter', 'system-ui', 'sans-serif'],
+                    },
+                    colors: {
+                        primary: {
+                            50: '#eff6ff',
+                            100: '#dbeafe',
+                            200: '#bfdbfe',
+                            300: '#93c5fd',
+                            400: '#60a5fa',
+                            500: '#3b82f6',
+                            600: '#2563eb',
+                            700: '#1d4ed8',
+                            800: '#1e40af',
+                            900: '#1e3a8a',
+                        },
+                        trading: {
+                            bg: '#0A0F1E',
+                            surface: '#141B2B',
+                            card: '#1E2738',
+                            border: '#2A3448',
+                            hover: '#2F3A50',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        /* Smooth transitions for theme switching */
+        * {
+            transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+        }
+        
+        /* Better touch targets */
+        button, a {
+            touch-action: manipulation;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 3px;
+        }
+        .dark ::-webkit-scrollbar-thumb {
+            background: #2A3448;
+        }
+        
+        /* Hide scrollbar when not needed */
+        .scrollbar-hide::-webkit-scrollbar {
+            display: none;
+        }
+        .scrollbar-hide {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        
+        /* Glassmorphism effect */
+        .glass {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+        
+        .dark .glass {
+            background: rgba(10, 15, 30, 0.8);
+            border: 1px solid rgba(42, 52, 72, 0.5);
+        }
+        
+        /* Gradient animations */
+        @keyframes gradient {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+        
+        .gradient-bg {
+            background: linear-gradient(-45deg, #2563eb, #1d4ed8, #7c3aed, #2563eb);
+            background-size: 400% 400%;
+            animation: gradient 15s ease infinite;
+        }
+        
+        /* Pulse animation for status */
+        .pulse {
+            animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        
+        /* Slide animations */
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .animate-slide-in {
+            animation: slideIn 0.3s ease-out;
+        }
+        
+        /* Hover scale effect */
+        .hover-scale {
+            transition: transform 0.2s ease;
+        }
+        
+        .hover-scale:hover {
+            transform: scale(1.02);
+        }
+        
+        .hover-scale:active {
+            transform: scale(0.98);
+        }
+    </style>
+    
+    {% block extra_css %}{% endblock %}
+</head>
+<body class="bg-gray-50 dark:bg-trading-bg text-gray-900 dark:text-gray-100 min-h-screen antialiased font-sans">
+    
+    {% if user.is_authenticated %}
+    
+    <!-- Desktop Sidebar - Modern Trading Style -->
+    <div class="hidden md:fixed md:inset-y-0 md:left-0 md:flex md:w-80 md:flex-col md:bg-white dark:md:bg-trading-surface md:border-r md:border-gray-200 dark:md:border-trading-border md:shadow-xl">
+        
+        <!-- Logo Area with Gradient -->
+        <div class="gradient-bg p-6">
+            <div class="flex items-center gap-3">
+                <div class="w-12 h-12 bg-white/20 backdrop-blur rounded-2xl flex items-center justify-center">
+                    <i class="fas fa-chart-line text-white text-2xl"></i>
+                </div>
+                <div>
+                    <span class="font-bold text-xl text-white">Trader's Hub</span>
+                    <span class="text-xs text-white/80 block">Professional Trading</span>
+                </div>
+            </div>
+        </div>
+        
+        <!-- User Profile Card -->
+        <div class="mx-4 -mt-6 mb-6">
+            <div class="bg-white dark:bg-trading-card rounded-2xl shadow-lg border border-gray-100 dark:border-trading-border p-4 hover-scale">
+                <div class="flex items-center gap-4">
+                    <div class="w-16 h-16 bg-gradient-to-br from-blue-600 to-purple-600 rounded-2xl flex items-center justify-center text-white font-bold text-2xl shadow-lg">
+                        {{ user.username|first|upper }}
+                    </div>
+                    <div class="flex-1">
+                        <p class="text-sm text-gray-500 dark:text-gray-400">Welcome back,</p>
+                        <p class="font-bold text-xl text-gray-900 dark:text-white">{{ user.username }}</p>
+                        <div class="flex items-center gap-2 mt-1">
+                            <div class="w-2 h-2 bg-green-500 rounded-full pulse"></div>
+                            <span class="text-xs text-gray-500 dark:text-gray-400">Online</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Navigation Links with Icons -->
+        <nav class="flex-1 px-4 space-y-1 overflow-y-auto">
+            <div class="text-xs font-semibold text-gray-400 uppercase tracking-wider px-4 mb-2">Main Menu</div>
+            
+            <a href="{% url 'dashboard' %}" class="flex items-center gap-3 px-4 py-3.5 text-sm font-medium rounded-xl transition-all duration-200 hover-scale {% if request.path == '/' %}bg-gradient-to-r from-blue-600 to-purple-600 text-white shadow-lg{% else %}text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-trading-hover{% endif %}">
+                <i class="fas fa-home w-5"></i>
+                <span>Dashboard</span>
+                {% if request.path == '/' %}
+                <i class="fas fa-chevron-right ml-auto text-xs"></i>
+                {% endif %}
+            </a>
+            
+            <a href="{% url 'journal' %}" class="flex items-center gap-3 px-4 py-3.5 text-sm font-medium rounded-xl transition-all duration-200 hover-scale {% if '/journal/' in request.path %}bg-gradient-to-r from-blue-600 to-purple-600 text-white shadow-lg{% else %}text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-trading-hover{% endif %}">
+                <i class="fas fa-book w-5"></i>
+                <span>Journal</span>
+                {% if '/journal/' in request.path %}
+                <i class="fas fa-chevron-right ml-auto text-xs"></i>
+                {% endif %}
+            </a>
+            
+            <a href="{% url 'tasks' %}" class="flex items-center gap-3 px-4 py-3.5 text-sm font-medium rounded-xl transition-all duration-200 hover-scale {% if '/tasks/' in request.path %}bg-gradient-to-r from-blue-600 to-purple-600 text-white shadow-lg{% else %}text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-trading-hover{% endif %}">
+                <i class="fas fa-check-square w-5"></i>
+                <span>Tasks</span>
+                {% if '/tasks/' in request.path %}
+                <i class="fas fa-chevron-right ml-auto text-xs"></i>
+                {% endif %}
+            </a>
+            
+            <a href="{% url 'signals' %}" class="flex items-center gap-3 px-4 py-3.5 text-sm font-medium rounded-xl transition-all duration-200 hover-scale {% if '/signals/' in request.path %}bg-gradient-to-r from-blue-600 to-purple-600 text-white shadow-lg{% else %}text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-trading-hover{% endif %}">
+                <i class="fas fa-bell w-5"></i>
+                <span>Signals</span>
+                {% if '/signals/' in request.path %}
+                <i class="fas fa-chevron-right ml-auto text-xs"></i>
+                {% endif %}
+            </a>
+            
+            <div class="text-xs font-semibold text-gray-400 uppercase tracking-wider px-4 mt-6 mb-2">Tools</div>
+            
+            <a href="{% url 'calculator' %}" class="flex items-center gap-3 px-4 py-3.5 text-sm font-medium rounded-xl transition-all duration-200 hover-scale {% if '/calculator/' in request.path %}bg-gradient-to-r from-blue-600 to-purple-600 text-white shadow-lg{% else %}text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-trading-hover{% endif %}">
+                <i class="fas fa-calculator w-5"></i>
+                <span>Calculator</span>
+                {% if '/calculator/' in request.path %}
+                <i class="fas fa-chevron-right ml-auto text-xs"></i>
+                {% endif %}
+            </a>
+            
+            <a href="{% url 'analytics' %}" class="flex items-center gap-3 px-4 py-3.5 text-sm font-medium rounded-xl transition-all duration-200 hover-scale {% if '/analytics/' in request.path %}bg-gradient-to-r from-blue-600 to-purple-600 text-white shadow-lg{% else %}text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-trading-hover{% endif %}">
+                <i class="fas fa-chart-bar w-5"></i>
+                <span>Analytics</span>
+                {% if '/analytics/' in request.path %}
+                <i class="fas fa-chevron-right ml-auto text-xs"></i>
+                {% endif %}
+            </a>
+        </nav>
+
+        <!-- Premium Features Section - Collapsible -->
+        <div class="px-4 mt-2">
+            <div class="flex items-center justify-between px-4 py-2 cursor-pointer hover:bg-gray-100 dark:hover:bg-trading-hover rounded-xl transition" id="premiumToggle">
+                <div class="text-xs font-semibold text-gray-400 uppercase tracking-wider">Premium</div>
+                <i class="fas fa-chevron-down text-gray-400 transition-transform duration-200" id="premiumChevron"></i>
+            </div>
+            <div id="premiumLinks" class="space-y-1 mt-1 hidden">
+                <a href="{% url 'subscription_plans' %}" class="flex items-center gap-3 px-4 py-3.5 text-sm font-medium rounded-xl transition-all duration-200 hover-scale text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-trading-hover">
+                    <i class="fas fa-crown text-yellow-500 w-5"></i>
+                    <span>Subscription Plans</span>
+                </a>
+                <a href="{% url 'copy_trading_dashboard' %}" class="flex items-center gap-3 px-4 py-3.5 text-sm font-medium rounded-xl transition-all duration-200 hover-scale text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-trading-hover">
+                    <i class="fas fa-copy text-blue-500 w-5"></i>
+                    <span>Copy Trading</span>
+                </a>
+                <a href="{% url 'trending_bots' %}" class="flex items-center gap-3 px-4 py-3.5 text-sm font-medium rounded-xl transition-all duration-200 hover-scale text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-trading-hover">
+                    <i class="fas fa-robot text-green-500 w-5"></i>
+                    <span>Trading Bots</span>
+                </a>
+                <a href="{% url 'mentor_list' %}" class="flex items-center gap-3 px-4 py-3.5 text-sm font-medium rounded-xl transition-all duration-200 hover-scale text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-trading-hover">
+    <i class="fas fa-chalkboard-teacher text-purple-500 w-5"></i>
+    <span>Mentorship</span>
+</a>
+                </a>
+            </div>
+        </div>
+        
+        <!-- Bottom Actions -->
+        <div class="border-t border-gray-200 dark:border-trading-border m-4 pt-4 space-y-2">
+            <a href="{% url 'settings' %}" class="flex items-center gap-3 px-4 py-3.5 text-sm font-medium rounded-xl transition-all duration-200 hover-scale text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-trading-hover">
+                <i class="fas fa-cog w-5"></i>
+                <span>Settings</span>
+            </a>
+            
+            <a href="{% url 'logout' %}" class="flex items-center gap-3 px-4 py-3.5 text-sm font-medium rounded-xl transition-all duration-200 hover-scale text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20">
+                <i class="fas fa-sign-out-alt w-5"></i>
+                <span>Logout</span>
+            </a>
+        </div>
+    </div>
+    
+    <!-- Main Content Area -->
+    <div class="md:ml-80 min-h-screen flex flex-col">
+        
+        <!-- Mobile Header - Clean & Minimal -->
+        <header class="md:hidden sticky top-0 z-40 bg-white/95 dark:bg-trading-surface/95 backdrop-blur-xl border-b border-gray-200 dark:border-trading-border">
+            <div class="px-4 h-16 flex items-center justify-between">
+                <!-- Logo -->
+                <div class="flex items-center gap-2">
+                    <div class="gradient-bg p-2 rounded-xl">
+                        <i class="fas fa-chart-line text-white text-sm"></i>
+                    </div>
+                    <span class="font-bold text-lg text-gray-900 dark:text-white">Trader's Hub</span>
+                </div>
+                
+                <!-- Actions -->
+                <div class="flex items-center gap-1">
+                    <button class="w-10 h-10 rounded-xl flex items-center justify-center hover:bg-gray-100 dark:hover:bg-trading-hover transition-colors relative">
+                        <i class="fas fa-bell text-gray-600 dark:text-gray-300"></i>
+                        <span class="absolute top-2 right-2 w-2 h-2 bg-red-500 rounded-full"></span>
+                    </button>
+                    <a href="{% url 'settings' %}" class="w-10 h-10 rounded-xl flex items-center justify-center hover:bg-gray-100 dark:hover:bg-trading-hover transition-colors">
+                        <i class="fas fa-cog text-gray-600 dark:text-gray-300"></i>
+                    </a>
+                    <!-- Logout Icon -->
+                    <a href="{% url 'logout' %}" class="w-10 h-10 rounded-xl flex items-center justify-center hover:bg-gray-100 dark:hover:bg-trading-hover transition-colors">
+                        <i class="fas fa-sign-out-alt text-gray-600 dark:text-gray-300"></i>
+                    </a>
+                </div>
+            </div>
+            
+            <!-- Page Title Bar -->
+            <div class="px-4 pb-3 flex items-center justify-between">
+                <h1 class="text-xl font-bold text-gray-900 dark:text-white animate-slide-in">
+                    {% block page_title %}Dashboard{% endblock %}
+                </h1>
+                
+                <!-- Quick Stats Pill -->
+                <div class="flex items-center gap-2 px-3 py-1.5 bg-gray-100 dark:bg-trading-card rounded-full">
+                    <div class="w-2 h-2 bg-green-500 rounded-full pulse"></div>
+                    <span class="text-xs font-medium text-gray-700 dark:text-gray-300">Live</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- Messages -->
+        {% if messages %}
+        <div class="container mx-auto px-4 max-w-7xl mt-4">
+            {% for message in messages %}
+            <div class="p-4 rounded-xl mb-3 text-sm animate-slide-in {% if message.tags == 'success' %}bg-green-50 dark:bg-green-900/20 text-green-800 dark:text-green-400 border border-green-200 dark:border-green-800{% elif message.tags == 'error' %}bg-red-50 dark:bg-red-900/20 text-red-800 dark:text-red-400 border border-red-200 dark:border-red-800{% else %}bg-blue-50 dark:bg-blue-900/20 text-blue-800 dark:text-blue-400 border border-blue-200 dark:border-blue-800{% endif %}">
+                <div class="flex items-center gap-3">
+                    <i class="fas {% if message.tags == 'success' %}fa-check-circle{% elif message.tags == 'error' %}fa-exclamation-circle{% else %}fa-info-circle{% endif %}"></i>
+                    <span>{{ message }}</span>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        <!-- Main Content -->
+        <main class="flex-1">
+            {% block authenticated_content %}{% endblock %}
+        </main>
+        
+        <!-- Mobile Bottom Navigation - Scrollable Glass Style (all premium features included) -->
+        <nav class="md:hidden fixed bottom-4 left-4 right-4 glass rounded-2xl shadow-2xl py-2 z-40">
+            <div class="flex items-center overflow-x-auto scrollbar-hide px-2 gap-1">
+                <!-- Core Features -->
+                <a href="{% url 'dashboard' %}" class="flex flex-col items-center px-2 py-1 min-w-[70px] flex-shrink-0">
+                    <div class="w-10 h-10 rounded-xl flex items-center justify-center {% if request.path == '/' %}bg-gradient-to-r from-blue-600 to-purple-600 text-white{% else %}text-gray-500 dark:text-gray-400{% endif %} transition-all">
+                        <i class="fas fa-home text-lg"></i>
+                    </div>
+                    <span class="text-[10px] mt-1 {% if request.path == '/' %}text-blue-600 dark:text-blue-400 font-medium{% else %}text-gray-500 dark:text-gray-400{% endif %}">Home</span>
+                </a>
+                
+                <a href="{% url 'journal' %}" class="flex flex-col items-center px-2 py-1 min-w-[70px] flex-shrink-0">
+                    <div class="w-10 h-10 rounded-xl flex items-center justify-center {% if '/journal/' in request.path %}bg-gradient-to-r from-blue-600 to-purple-600 text-white{% else %}text-gray-500 dark:text-gray-400{% endif %} transition-all">
+                        <i class="fas fa-book text-lg"></i>
+                    </div>
+                    <span class="text-[10px] mt-1 {% if '/journal/' in request.path %}text-blue-600 dark:text-blue-400 font-medium{% else %}text-gray-500 dark:text-gray-400{% endif %}">Journal</span>
+                </a>
+                
+                <a href="{% url 'tasks' %}" class="flex flex-col items-center px-2 py-1 min-w-[70px] flex-shrink-0">
+                    <div class="w-10 h-10 rounded-xl flex items-center justify-center {% if '/tasks/' in request.path %}bg-gradient-to-r from-blue-600 to-purple-600 text-white{% else %}text-gray-500 dark:text-gray-400{% endif %} transition-all">
+                        <i class="fas fa-tasks text-lg"></i>
+                    </div>
+                    <span class="text-[10px] mt-1 {% if '/tasks/' in request.path %}text-blue-600 dark:text-blue-400 font-medium{% else %}text-gray-500 dark:text-gray-400{% endif %}">Tasks</span>
+                </a>
+                
+                <a href="{% url 'signals' %}" class="flex flex-col items-center px-2 py-1 min-w-[70px] flex-shrink-0">
+                    <div class="w-10 h-10 rounded-xl flex items-center justify-center {% if '/signals/' in request.path %}bg-gradient-to-r from-blue-600 to-purple-600 text-white{% else %}text-gray-500 dark:text-gray-400{% endif %} transition-all">
+                        <i class="fas fa-bell text-lg"></i>
+                    </div>
+                    <span class="text-[10px] mt-1 {% if '/signals/' in request.path %}text-blue-600 dark:text-blue-400 font-medium{% else %}text-gray-500 dark:text-gray-400{% endif %}">Signals</span>
+                </a>
+                
+                <a href="{% url 'calculator' %}" class="flex flex-col items-center px-2 py-1 min-w-[70px] flex-shrink-0">
+                    <div class="w-10 h-10 rounded-xl flex items-center justify-center {% if '/calculator/' in request.path %}bg-gradient-to-r from-blue-600 to-purple-600 text-white{% else %}text-gray-500 dark:text-gray-400{% endif %} transition-all">
+                        <i class="fas fa-calculator text-lg"></i>
+                    </div>
+                    <span class="text-[10px] mt-1 {% if '/calculator/' in request.path %}text-blue-600 dark:text-blue-400 font-medium{% else %}text-gray-500 dark:text-gray-400{% endif %}">Calc</span>
+                </a>
+                
+                <a href="{% url 'analytics' %}" class="flex flex-col items-center px-2 py-1 min-w-[70px] flex-shrink-0">
+                    <div class="w-10 h-10 rounded-xl flex items-center justify-center {% if '/analytics/' in request.path %}bg-gradient-to-r from-blue-600 to-purple-600 text-white{% else %}text-gray-500 dark:text-gray-400{% endif %} transition-all">
+                        <i class="fas fa-chart-bar text-lg"></i>
+                    </div>
+                    <span class="text-[10px] mt-1 {% if '/analytics/' in request.path %}text-blue-600 dark:text-blue-400 font-medium{% else %}text-gray-500 dark:text-gray-400{% endif %}">Stats</span>
+                </a>
+                
+                <!-- Premium Features -->
+                <a href="{% url 'subscription_plans' %}" class="flex flex-col items-center px-2 py-1 min-w-[70px] flex-shrink-0">
+                    <div class="w-10 h-10 rounded-xl flex items-center justify-center text-gray-500 dark:text-gray-400">
+                        <i class="fas fa-crown text-yellow-500 text-lg"></i>
+                    </div>
+                    <span class="text-[10px] mt-1 text-gray-500 dark:text-gray-400">Plans</span>
+                </a>
+                
+                <a href="{% url 'copy_trading_dashboard' %}" class="flex flex-col items-center px-2 py-1 min-w-[70px] flex-shrink-0">
+                    <div class="w-10 h-10 rounded-xl flex items-center justify-center text-gray-500 dark:text-gray-400">
+                        <i class="fas fa-copy text-blue-500 text-lg"></i>
+                    </div>
+                    <span class="text-[10px] mt-1 text-gray-500 dark:text-gray-400">Copy</span>
+                </a>
+                
+                <a href="{% url 'trending_bots' %}" class="flex flex-col items-center px-2 py-1 min-w-[70px] flex-shrink-0">
+                    <div class="w-10 h-10 rounded-xl flex items-center justify-center text-gray-500 dark:text-gray-400">
+                        <i class="fas fa-robot text-green-500 text-lg"></i>
+                    </div>
+                    <span class="text-[10px] mt-1 text-gray-500 dark:text-gray-400">Bots</span>
+                </a>
+                <a href="{% url 'mentor_list' %}" class="flex items-center gap-3 px-4 py-3.5 text-sm font-medium rounded-xl transition-all duration-200 hover-scale text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-trading-hover">
+    <i class="fas fa-chalkboard-teacher text-purple-500 w-5"></i>
+    <span>Mentorship</span>
+</a>
+            </div>
+            
+            <!-- Scroll Indicator (10 dots) -->
+            <div class="flex justify-center gap-1 mt-1">
+                <div class="w-1 h-1 rounded-full bg-gray-300 dark:bg-gray-600"></div>
+                <div class="w-1 h-1 rounded-full bg-gray-300 dark:bg-gray-600"></div>
+                <div class="w-1 h-1 rounded-full bg-gray-300 dark:bg-gray-600"></div>
+                <div class="w-1 h-1 rounded-full bg-gray-300 dark:bg-gray-600"></div>
+                <div class="w-1 h-1 rounded-full bg-gray-300 dark:bg-gray-600"></div>
+                <div class="w-1 h-1 rounded-full bg-gray-300 dark:bg-gray-600"></div>
+                <div class="w-1 h-1 rounded-full bg-gray-300 dark:bg-gray-600"></div>
+                <div class="w-1 h-1 rounded-full bg-gray-300 dark:bg-gray-600"></div>
+                <div class="w-1 h-1 rounded-full bg-gray-300 dark:bg-gray-600"></div>
+                <div class="w-1 h-1 rounded-full bg-gray-300 dark:bg-gray-600"></div>
+            </div>
+        </nav>
+        
+        <!-- Spacer for mobile bottom nav -->
+        <div class="md:hidden h-24"></div>
+        
+    </div>
+    
+    {% else %}
+    
+    <!-- Non-authenticated layout - Clean & Centered -->
+    <div class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-gray-50 to-gray-100 dark:from-trading-bg dark:to-trading-surface">
+        <div class="w-full max-w-md">
+            {% block unauthenticated_content %}{% endblock %}
+        </div>
+    </div>
+    
+    {% endif %}
+
+    <!-- Service Worker Registration -->
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', function() {
+                navigator.serviceWorker.register('{% static "trading/service-worker.js" %}').then(function(registration) {
+                    console.log('✅ Service Worker registered');
+                }).catch(function(error) {
+                    console.log('❌ Service Worker registration failed:', error);
+                });
+            });
+        }
+        
+        // Mobile touch fixes
+        document.addEventListener('touchstart', function(event) {
+            if (event.touches.length > 1) {
+                event.preventDefault();
+            }
+        }, { passive: false });
+
+        // Premium toggle functionality
+        document.addEventListener('DOMContentLoaded', function() {
+            const toggle = document.getElementById('premiumToggle');
+            const links = document.getElementById('premiumLinks');
+            const chevron = document.getElementById('premiumChevron');
+            
+            if (toggle && links && chevron) {
+                // Check localStorage for saved state
+                const isOpen = localStorage.getItem('premiumSectionOpen') === 'true';
+                if (isOpen) {
+                    links.classList.remove('hidden');
+                    chevron.classList.add('rotate-180');
+                }
+                
+                toggle.addEventListener('click', function() {
+                    links.classList.toggle('hidden');
+                    chevron.classList.toggle('rotate-180');
+                    // Save state to localStorage
+                    localStorage.setItem('premiumSectionOpen', !links.classList.contains('hidden'));
+                });
+            }
+        });
+    </script>
+
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,278 @@
+{% extends 'trading/base.html' %}
+{% load humanize %}
+
+{% block title %}Lot Size Calculator - Trader's Hub{% endblock %}
+{% block page_title %}Calculator{% endblock %}
+
+{% block authenticated_content %}
+<div class="max-w-5xl mx-auto px-4 pb-24">
+    
+    <!-- Main Grid: 2 columns on laptop -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        
+        <!-- Left Column - Calculator Form (2/3 width on laptop) -->
+        <div class="lg:col-span-2">
+            <div class="bg-white dark:bg-trading-card rounded-2xl shadow-lg border border-gray-100 dark:border-trading-border overflow-hidden">
+                <!-- Card Header -->
+                <div class="p-4 border-b border-gray-100 dark:border-trading-border bg-gray-50/50 dark:bg-gray-700/50">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center gap-3">
+                            <div class="w-8 h-8 bg-gradient-to-br from-blue-600 to-purple-600 rounded-lg flex items-center justify-center">
+                                <i class="fas fa-calculator text-white text-sm"></i>
+                            </div>
+                            <h3 class="font-semibold text-gray-900 dark:text-white">Position Size Calculator</h3>
+                        </div>
+                        <button onclick="window.location.reload()" class="w-8 h-8 rounded-lg flex items-center justify-center hover:bg-gray-100 dark:hover:bg-trading-hover transition-all" title="Reset calculator">
+                            <i class="fas fa-redo text-gray-500 dark:text-gray-400 text-sm"></i>
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Calculator Form -->
+                <form method="post" class="p-5 space-y-4">
+                    {% csrf_token %}
+                    
+                    <!-- Account Balance -->
+                    <div>
+                        <div class="flex items-center justify-between mb-1">
+                            <label class="text-sm font-medium text-gray-700 dark:text-gray-300">Account Balance</label>
+                            <span class="text-xs font-semibold text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/30 px-2 py-0.5 rounded-full">
+                                {% if settings.currency == 'USD' %}${% elif settings.currency == 'EUR' %}€{% endif %}{{ form.account_balance.value|default:settings.account_balance|floatformat:2 }}
+                            </span>
+                        </div>
+                        <div class="relative">
+                            <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                <span class="text-gray-500 dark:text-gray-400 text-sm">{{ settings.currency_symbol|default:'$' }}</span>
+                            </div>
+                            {{ form.account_balance }}
+                        </div>
+                    </div>
+
+                    <!-- Risk Percentage with Slider -->
+                    <div>
+                        <div class="flex items-center justify-between mb-1">
+                            <label class="text-sm font-medium text-gray-700 dark:text-gray-300">Risk %</label>
+                            <span class="text-xs font-semibold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-900/30 px-2 py-0.5 rounded-full" id="riskValue">
+                                {{ form.risk_percent.value|default:settings.default_risk_percent }}%
+                            </span>
+                        </div>
+                        <input type="range" name="risk_percent" min="0.1" max="10" step="0.1" 
+                               value="{{ form.risk_percent.value|default:settings.default_risk_percent }}"
+                               class="w-full h-1.5 bg-gray-200 dark:bg-gray-700 rounded-lg appearance-none cursor-pointer accent-emerald-500"
+                               oninput="document.getElementById('riskValue').textContent = this.value + '%'; document.getElementById('id_risk_percent').value = this.value;">
+                        {{ form.risk_percent }}
+                    </div>
+
+                    <!-- Stop Loss with Slider -->
+                    <div>
+                        <div class="flex items-center justify-between mb-1">
+                            <label class="text-sm font-medium text-gray-700 dark:text-gray-300">Stop Loss (Pips)</label>
+                            <span class="text-xs font-semibold text-orange-600 dark:text-orange-400 bg-orange-50 dark:bg-orange-900/30 px-2 py-0.5 rounded-full" id="slValue">
+                                {{ form.stop_loss_pips.value|default:settings.default_stop_loss_pips }} pips
+                            </span>
+                        </div>
+                        <input type="range" name="stop_loss_pips" min="5" max="500" step="5" 
+                               value="{{ form.stop_loss_pips.value|default:settings.default_stop_loss_pips }}"
+                               class="w-full h-1.5 bg-gray-200 dark:bg-gray-700 rounded-lg appearance-none cursor-pointer accent-orange-500"
+                               oninput="document.getElementById('slValue').textContent = this.value + ' pips'; document.getElementById('id_stop_loss_pips').value = this.value;">
+                        {{ form.stop_loss_pips }}
+                    </div>
+
+                    <!-- Pair and Leverage Grid -->
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">Pair</label>
+                            <div class="relative">
+                                {{ form.pair }}
+                                <div class="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none">
+                                    <i class="fas fa-chevron-down text-gray-400 text-xs"></i>
+                                </div>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">Leverage</label>
+                            <div class="relative">
+                                {{ form.leverage }}
+                                <div class="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none">
+                                    <i class="fas fa-chevron-down text-gray-400 text-xs"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Calculate Button -->
+                    <button type="submit" class="w-full py-2.5 bg-gradient-to-r from-blue-600 to-purple-600 text-white rounded-xl font-medium hover:from-blue-700 hover:to-purple-700 transition-all text-sm">
+                        <i class="fas fa-calculator mr-2"></i>Calculate
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Right Column - Results & Tips (1/3 width on laptop) -->
+        <div class="space-y-4">
+            <!-- Results Cards - Horizontally stacked on mobile, vertically on laptop -->
+            <div class="grid grid-cols-3 lg:grid-cols-1 gap-3">
+                <!-- Lot Size Card -->
+                <div class="bg-gradient-to-br from-blue-600 to-purple-600 rounded-xl p-3 text-white shadow-lg">
+                    <div class="flex items-center gap-2 mb-1">
+                        <i class="fas fa-cubes text-white/80 text-xs"></i>
+                        <span class="text-[10px] uppercase tracking-wider opacity-90">Lot Size</span>
+                    </div>
+                    <div class="text-xl font-bold">
+                        {% if result %}
+                            {{ result.lot_size }}
+                        {% else %}
+                            0.00
+                        {% endif %}
+                    </div>
+                </div>
+                
+                <!-- Units Card -->
+                <div class="bg-gradient-to-br from-emerald-600 to-teal-600 rounded-xl p-3 text-white shadow-lg">
+                    <div class="flex items-center gap-2 mb-1">
+                        <i class="fas fa-chart-simple text-white/80 text-xs"></i>
+                        <span class="text-[10px] uppercase tracking-wider opacity-90">Units</span>
+                    </div>
+                    <div class="text-xl font-bold">
+                        {% if result %}
+                            {{ result.units|intcomma }}
+                        {% else %}
+                            0
+                        {% endif %}
+                    </div>
+                </div>
+                
+                <!-- Risk Amount Card -->
+                <div class="bg-gradient-to-br from-orange-600 to-red-600 rounded-xl p-3 text-white shadow-lg">
+                    <div class="flex items-center gap-2 mb-1">
+                        <i class="fas fa-shield text-white/80 text-xs"></i>
+                        <span class="text-[10px] uppercase tracking-wider opacity-90">Risk</span>
+                    </div>
+                    <div class="text-xl font-bold">
+                        {% if result %}
+                            {% if settings.currency == 'USD' %}${% elif settings.currency == 'EUR' %}€{% endif %}{{ result.risk_amount|floatformat:2 }}
+                        {% else %}
+                            {% if settings.currency == 'USD' %}${% elif settings.currency == 'EUR' %}€{% endif %}0.00
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Detailed Result (when calculation exists) -->
+            {% if result %}
+            <div class="bg-white dark:bg-trading-card rounded-xl shadow-lg border border-gray-100 dark:border-trading-border p-4">
+                <h4 class="text-sm font-semibold text-gray-900 dark:text-white mb-3">Calculation Details</h4>
+                <div class="space-y-2 text-sm">
+                    <div class="flex justify-between">
+                        <span class="text-gray-500 dark:text-gray-400">Account:</span>
+                        <span class="font-medium text-gray-900 dark:text-white">
+                            {% if settings.currency == 'USD' %}${% elif settings.currency == 'EUR' %}€{% endif %}{{ form.account_balance.value|default:settings.account_balance|floatformat:2 }}
+                        </span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-gray-500 dark:text-gray-400">Risk %:</span>
+                        <span class="font-medium text-gray-900 dark:text-white">{{ form.risk_percent.value|default:settings.default_risk_percent }}%</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-gray-500 dark:text-gray-400">Stop Loss:</span>
+                        <span class="font-medium text-gray-900 dark:text-white">{{ form.stop_loss_pips.value|default:settings.default_stop_loss_pips }} pips</span>
+                    </div>
+                    <div class="flex justify-between pt-2 border-t border-gray-100 dark:border-gray-700">
+                        <span class="text-gray-500 dark:text-gray-400">Risk Amount:</span>
+                        <span class="font-bold text-orange-600 dark:text-orange-400">
+                            {% if settings.currency == 'USD' %}${% elif settings.currency == 'EUR' %}€{% endif %}{{ result.risk_amount|floatformat:2 }}
+                        </span>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Quick Tips - Compact -->
+            <div class="bg-white dark:bg-trading-card rounded-xl shadow-lg border border-gray-100 dark:border-trading-border p-4">
+                <h4 class="text-sm font-semibold text-gray-900 dark:text-white mb-2">Quick Tips</h4>
+                <ul class="space-y-1.5">
+                    <li class="flex items-center gap-2 text-xs text-gray-600 dark:text-gray-400">
+                        <i class="fas fa-check-circle text-green-500 text-xs"></i>
+                        <span>Max 2% risk per trade</span>
+                    </li>
+                    <li class="flex items-center gap-2 text-xs text-gray-600 dark:text-gray-400">
+                        <i class="fas fa-check-circle text-green-500 text-xs"></i>
+                        <span>Always use stop loss</span>
+                    </li>
+                    <li class="flex items-center gap-2 text-xs text-gray-600 dark:text-gray-400">
+                        <i class="fas fa-check-circle text-green-500 text-xs"></i>
+                        <span>Aim for 1:2 risk-reward</span>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Hidden inputs for form submission -->
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Sync hidden inputs with sliders
+        const riskSlider = document.querySelector('input[name="risk_percent"]');
+        const slSlider = document.querySelector('input[name="stop_loss_pips"]');
+        
+        if (riskSlider) {
+            const riskHidden = document.getElementById('id_risk_percent');
+            if (riskHidden) {
+                riskSlider.addEventListener('input', function() {
+                    riskHidden.value = this.value;
+                });
+            }
+        }
+        
+        if (slSlider) {
+            const slHidden = document.getElementById('id_stop_loss_pips');
+            if (slHidden) {
+                slSlider.addEventListener('input', function() {
+                    slHidden.value = this.value;
+                });
+            }
+        }
+    });
+</script>
+
+<style>
+    /* Custom slider styling - more compact */
+    input[type=range] {
+        -webkit-appearance: none;
+        height: 6px;
+        border-radius: 3px;
+    }
+    
+    input[type=range]::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        width: 16px;
+        height: 16px;
+        border-radius: 50%;
+        background: white;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        border: 2px solid;
+        cursor: pointer;
+        transition: transform 0.1s;
+    }
+    
+    input[type=range]::-webkit-slider-thumb:hover {
+        transform: scale(1.1);
+    }
+    
+    input[name="risk_percent"]::-webkit-slider-thumb {
+        border-color: #10b981;
+    }
+    
+    input[name="stop_loss_pips"]::-webkit-slider-thumb {
+        border-color: #f97316;
+    }
+    
+    /* Form input styling */
+    input[type="number"], select {
+        height: 38px;
+        padding: 0 12px;
+        font-size: 14px;
+    }
+</style>
+{% endblock %}

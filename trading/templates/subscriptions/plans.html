@@ -1,0 +1,240 @@
+{% extends 'trading/base.html' %}
+{% load humanize %}
+
+{% block title %}Subscription Plans - Trader's Hub{% endblock %}
+{% block page_title %}Plans{% endblock %}
+
+{% block authenticated_content %}
+<div class="max-w-7xl mx-auto px-4 pb-24">
+    
+    <!-- Header Section -->
+    <div class="text-center mb-10">
+        <h2 class="text-3xl font-bold text-gray-900 dark:text-white mb-3">Choose Your Plan</h2>
+        <p class="text-lg text-gray-600 dark:text-gray-400 max-w-2xl mx-auto">
+            Unlock premium features and take your trading to the next level. Select the plan that fits your needs.
+        </p>
+    </div>
+
+    <!-- Plans Grid -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-12">
+        {% for plan in plans %}
+        <div class="relative bg-white dark:bg-trading-card rounded-2xl shadow-xl border border-gray-200 dark:border-trading-border overflow-hidden hover:shadow-2xl transition-shadow duration-300 {% if current_sub and current_sub.plan.id == plan.id %}ring-2 ring-blue-500{% endif %}">
+            
+            <!-- Popular / Current Badge -->
+            {% if plan.sort_order == 1 %}
+            <div class="absolute top-0 right-0 bg-gradient-to-r from-yellow-500 to-orange-500 text-white text-xs font-bold px-3 py-1 rounded-bl-lg">
+                POPULAR
+            </div>
+            {% endif %}
+            {% if current_sub and current_sub.plan.id == plan.id %}
+            <div class="absolute top-0 left-0 bg-gradient-to-r from-green-500 to-emerald-500 text-white text-xs font-bold px-3 py-1 rounded-br-lg">
+                CURRENT
+            </div>
+            {% endif %}
+
+            <!-- Plan Header -->
+            <div class="p-6 border-b border-gray-200 dark:border-trading-border bg-gradient-to-br from-gray-50 to-gray-100 dark:from-trading-surface/50 dark:to-trading-card">
+                <h3 class="text-2xl font-bold text-gray-900 dark:text-white mb-2">{{ plan.name }}</h3>
+                <div class="flex items-baseline gap-1">
+                    <span class="text-4xl font-bold text-blue-600 dark:text-blue-400">${{ plan.price_monthly|floatformat:0 }}</span>
+                    <span class="text-gray-500 dark:text-gray-400">/month</span>
+                </div>
+                {% if plan.price_yearly %}
+                <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">
+                    or ${{ plan.price_yearly|floatformat:0 }}/year <span class="text-green-600 dark:text-green-400">(save ${{ plan.price_yearly|add:plan.price_monthly|floatformat:0 }})</span>
+                </p>
+                {% endif %}
+            </div>
+
+            <!-- Features List -->
+            <div class="p-6">
+                <ul class="space-y-3">
+                    {% for feature in plan.features %}
+                    <li class="flex items-start gap-2 text-sm text-gray-700 dark:text-gray-300">
+                        <i class="fas fa-check-circle text-green-500 mt-0.5"></i>
+                        <span>{{ feature }}</span>
+                    </li>
+                    {% endfor %}
+                    
+                    <!-- Specific limits from model -->
+                    {% if plan.max_signals > 0 %}
+                    <li class="flex items-start gap-2 text-sm text-gray-700 dark:text-gray-300">
+                        <i class="fas fa-bell text-blue-500 mt-0.5"></i>
+                        <span>Up to {{ plan.max_signals }} active signals</span>
+                    </li>
+                    {% endif %}
+                    {% if plan.max_copy_accounts > 0 %}
+                    <li class="flex items-start gap-2 text-sm text-gray-700 dark:text-gray-300">
+                        <i class="fas fa-copy text-blue-500 mt-0.5"></i>
+                        <span>Copy up to {{ plan.max_copy_accounts }} accounts</span>
+                    </li>
+                    {% endif %}
+                    {% if plan.max_bots > 0 %}
+                    <li class="flex items-start gap-2 text-sm text-gray-700 dark:text-gray-300">
+                        <i class="fas fa-robot text-green-500 mt-0.5"></i>
+                        <span>{{ plan.max_bots }} trading bot{{ plan.max_bots|pluralize }}</span>
+                    </li>
+                    {% endif %}
+                    {% if plan.mentorship_hours > 0 %}
+                    <li class="flex items-start gap-2 text-sm text-gray-700 dark:text-gray-300">
+                        <i class="fas fa-chalkboard-teacher text-purple-500 mt-0.5"></i>
+                        <span>{{ plan.mentorship_hours }} hour{{ plan.mentorship_hours|pluralize }} of mentorship</span>
+                    </li>
+                    {% endif %}
+                </ul>
+            </div>
+
+            <!-- Subscribe Button with Payment Methods Dropdown -->
+            <div class="p-6 pt-0">
+                {% if current_sub and current_sub.plan.id == plan.id %}
+                <a href="{% url 'manage_subscription' %}" class="block w-full py-3 text-center bg-gray-200 dark:bg-gray-700 text-gray-800 dark:text-gray-200 rounded-xl font-medium hover:bg-gray-300 dark:hover:bg-gray-600 transition">
+                    Manage Subscription
+                </a>
+                {% else %}
+                <div class="relative" x-data="{ open: false }">
+                    <button @click="open = !open" class="w-full py-3 text-center bg-gradient-to-r from-blue-600 to-purple-600 text-white rounded-xl font-medium hover:from-blue-700 hover:to-purple-700 transition shadow-lg flex items-center justify-center gap-2">
+                        <span>Subscribe Now</span>
+                        <i class="fas fa-chevron-down text-xs" :class="{ 'rotate-180': open }"></i>
+                    </button>
+                    
+                    <!-- Payment Methods Dropdown -->
+                    <div x-show="open" @click.away="open = false" x-transition class="absolute z-10 mt-2 w-full bg-white dark:bg-trading-card rounded-xl shadow-2xl border border-gray-200 dark:border-trading-border overflow-hidden">
+                        <div class="p-2">
+                            <button onclick="openPaymentModal('stripe', {{ plan.id }})" class="w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-gray-100 dark:hover:bg-trading-hover rounded-lg transition">
+                                <i class="fab fa-stripe text-2xl text-blue-500"></i>
+                                <div>
+                                    <div class="font-medium text-gray-900 dark:text-white">Stripe</div>
+                                    <div class="text-xs text-gray-500 dark:text-gray-400">Pay with credit/debit card</div>
+                                </div>
+                            </button>
+                            
+                            <button onclick="openPaymentModal('paypal', {{ plan.id }})" class="w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-gray-100 dark:hover:bg-trading-hover rounded-lg transition">
+                                <i class="fab fa-paypal text-2xl text-blue-700"></i>
+                                <div>
+                                    <div class="font-medium text-gray-900 dark:text-white">PayPal</div>
+                                    <div class="text-xs text-gray-500 dark:text-gray-400">Pay with your PayPal account</div>
+                                </div>
+                            </button>
+                            
+                            <button onclick="openPaymentModal('binance', {{ plan.id }})" class="w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-gray-100 dark:hover:bg-trading-hover rounded-lg transition">
+                                <i class="fab fa-bitcoin text-2xl text-orange-500"></i>
+                                <div>
+                                    <div class="font-medium text-gray-900 dark:text-white">Binance</div>
+                                    <div class="text-xs text-gray-500 dark:text-gray-400">Pay with crypto (USDT, BTC, ETH)</div>
+                                </div>
+                            </button>
+                            
+                            <button onclick="openPaymentModal('mpesa', {{ plan.id }})" class="w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-gray-100 dark:hover:bg-trading-hover rounded-lg transition">
+                                <i class="fas fa-mobile-alt text-2xl text-green-600"></i>
+                                <div>
+                                    <div class="font-medium text-gray-900 dark:text-white">M-Pesa</div>
+                                    <div class="text-xs text-gray-500 dark:text-gray-400">Pay with mobile money</div>
+                                </div>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        {% empty %}
+        <div class="col-span-full text-center py-12">
+            <i class="fas fa-crown text-5xl text-gray-300 dark:text-gray-600 mb-4"></i>
+            <h3 class="text-xl font-semibold text-gray-700 dark:text-gray-300 mb-2">No plans available yet</h3>
+            <p class="text-gray-500 dark:text-gray-400">Please check back soon for our subscription plans.</p>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Payment Modals -->
+    {% include 'subscriptions/payment_modals.html' %}
+
+    <!-- Additional Info / FAQ -->
+    <div class="mt-12 bg-gray-50 dark:bg-trading-card rounded-2xl p-8 border border-gray-200 dark:border-trading-border">
+        <h3 class="text-xl font-bold text-gray-900 dark:text-white mb-4">Frequently Asked Questions</h3>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div>
+                <h4 class="font-semibold text-gray-800 dark:text-gray-200 mb-2">Can I change or cancel my plan?</h4>
+                <p class="text-sm text-gray-600 dark:text-gray-400">Yes, you can upgrade, downgrade, or cancel your subscription at any time from your account settings. Changes take effect at the next billing cycle.</p>
+            </div>
+            <div>
+                <h4 class="font-semibold text-gray-800 dark:text-gray-200 mb-2">Is there a free trial?</h4>
+                <p class="text-sm text-gray-600 dark:text-gray-400">We offer a 7-day free trial on all plans. You won't be charged until the trial ends, and you can cancel anytime during the trial.</p>
+            </div>
+            <div>
+                <h4 class="font-semibold text-gray-800 dark:text-gray-200 mb-2">What payment methods do you accept?</h4>
+                <p class="text-sm text-gray-600 dark:text-gray-400">We accept Stripe (credit/debit cards), PayPal, Binance (crypto), and M-Pesa (mobile money). All payments are securely processed.</p>
+            </div>
+            <div>
+                <h4 class="font-semibold text-gray-800 dark:text-gray-200 mb-2">Can I get a refund?</h4>
+                <p class="text-sm text-gray-600 dark:text-gray-400">We offer a 30-day money-back guarantee if you're not satisfied with our service. Contact support for assistance.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Call to Action -->
+    <div class="text-center mt-12">
+        <p class="text-gray-600 dark:text-gray-400 mb-4">Have questions? Contact our support team.</p>
+        <a href="#" class="inline-flex items-center gap-2 text-blue-600 dark:text-blue-400 hover:underline">
+            <i class="fas fa-envelope"></i> support@tradershub.com
+        </a>
+    </div>
+</div>
+
+<!-- Include Alpine.js for dropdown functionality -->
+<script src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js" defer></script>
+
+<!-- Payment Modal JavaScript -->
+<script>
+    function openPaymentModal(method, planId) {
+        // Close any open dropdowns
+        document.querySelectorAll('[x-data]').forEach(el => {
+            if (el.__x) el.__x.$data.open = false;
+        });
+        
+        // Get the modal element
+        const modal = document.getElementById(`${method}-modal`);
+        if (modal) {
+            // Set the plan ID in the modal form
+            const planInput = modal.querySelector('input[name="plan_id"]');
+            if (planInput) planInput.value = planId;
+            
+            // Show the modal
+            modal.classList.remove('hidden');
+            document.body.style.overflow = 'hidden';
+        }
+    }
+
+    function closePaymentModal(modalId) {
+        const modal = document.getElementById(modalId);
+        if (modal) {
+            modal.classList.add('hidden');
+            document.body.style.overflow = '';
+        }
+    }
+
+    // Close modal when clicking outside
+    document.addEventListener('click', function(event) {
+        if (event.target.classList.contains('modal-backdrop')) {
+            const modals = document.querySelectorAll('[id$="-modal"]');
+            modals.forEach(modal => {
+                if (!modal.classList.contains('hidden')) {
+                    modal.classList.add('hidden');
+                    document.body.style.overflow = '';
+                }
+            });
+        }
+    });
+
+    // Close modal with Escape key
+    document.addEventListener('keydown', function(event) {
+        if (event.key === 'Escape') {
+            const modals = document.querySelectorAll('[id$="-modal"]:not(.hidden)');
+            modals.forEach(modal => {
+                modal.classList.add('hidden');
+                document.body.style.overflow = '';
+            });
+        }
+    });
+</script>
+{% endblock %}

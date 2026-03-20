@@ -1,0 +1,48 @@
+{% extends 'trading/base.html' %}
+{% block title %}Trending Bots - Trader's Hub{% endblock %}
+{% block page_title %}🤖 Trending Trading Bots{% endblock %}
+
+{% block authenticated_content %}
+<div class="max-w-7xl mx-auto px-4 pb-24">
+    <h2 class="text-2xl font-bold text-gray-900 dark:text-white mb-6">Most Popular Bots Right Now</h2>
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        {% for bot in trending_bots %}
+        <div class="bg-white dark:bg-trading-card rounded-2xl shadow-lg border border-gray-100 dark:border-trading-border overflow-hidden">
+            <div class="p-6">
+                <div class="flex items-center gap-4 mb-4">
+                    <div class="w-16 h-16 bg-gradient-to-br from-purple-600 to-pink-600 rounded-2xl flex items-center justify-center text-white font-bold text-2xl">
+                        {{ bot.name|first|upper }}
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-gray-900 dark:text-white">{{ bot.name }}</h3>
+                        <p class="text-sm text-gray-500">by {{ bot.creator.username }}</p>
+                    </div>
+                </div>
+                <p class="text-gray-600 dark:text-gray-400 text-sm mb-4">{{ bot.description|truncatewords:20 }}</p>
+                <div class="grid grid-cols-2 gap-2 text-sm mb-4">
+                    <div>
+                        <span class="text-gray-500">Users</span>
+                        <p class="font-semibold">{{ bot.total_users }}</p>
+                    </div>
+                    <div>
+                        <span class="text-gray-500">30d ROI</span>
+                        <p class="font-semibold {% if bot.performance_30d >= 0 %}text-green-600{% else %}text-red-600{% endif %}">
+                            {{ bot.performance_30d }}%
+                        </p>
+                    </div>
+                    <div>
+                        <span class="text-gray-500">Price</span>
+                        <p class="font-semibold">{% if bot.price_monthly %}${{ bot.price_monthly }}/mo{% else %}Free{% endif %}</p>
+                    </div>
+                </div>
+                <a href="#" class="block w-full text-center px-4 py-2 bg-gradient-to-r from-blue-600 to-purple-600 text-white rounded-xl text-sm font-medium hover:from-blue-700 hover:to-purple-700 transition">
+                    View Details
+                </a>
+            </div>
+        </div>
+        {% empty %}
+        <p class="col-span-full text-center text-gray-500">No trending bots at this time.</p>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

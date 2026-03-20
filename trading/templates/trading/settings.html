@@ -1,0 +1,381 @@
+{% extends 'trading/base.html' %}
+
+{% block title %}Settings - Trader's Hub{% endblock %}
+{% block page_title %}Settings{% endblock %}
+
+{% block authenticated_content %}
+<div class="max-w-2xl mx-auto pb-24">
+    
+    <!-- Header Section with User Info -->
+    <div class="mb-6">
+        <div class="flex items-center gap-4 p-4 bg-gradient-to-br from-blue-600 to-blue-700 rounded-2xl text-white shadow-lg">
+            <div class="w-16 h-16 bg-white/20 backdrop-blur rounded-2xl flex items-center justify-center">
+                <i class="fas fa-user-cog text-3xl"></i>
+            </div>
+            <div>
+                <h2 class="text-2xl font-bold">{{ user.username }}</h2>
+                <p class="text-blue-100 text-sm">Member since {{ user.date_joined|date:"M Y" }}</p>
+            </div>
+            <div class="ml-auto">
+                <div class="px-3 py-1 bg-white/20 backdrop-blur rounded-full text-sm">
+                    <i class="fas fa-circle text-green-300 text-xs mr-1"></i> Active
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Settings Navigation Tabs - Modern Pill Style -->
+    <div class="mb-6 overflow-x-auto scrollbar-hide">
+        <div class="flex gap-2 p-1 bg-gray-100 dark:bg-gray-800 rounded-2xl inline-flex min-w-full sm:min-w-0">
+            <button onclick="showSettingsTab('general')" id="settings-tab-general" class="flex-1 px-4 py-2.5 text-sm font-medium rounded-xl whitespace-nowrap transition-all duration-200 bg-blue-600 text-white shadow-md">General</button>
+            <button onclick="showSettingsTab('trading')" id="settings-tab-trading" class="flex-1 px-4 py-2.5 text-sm font-medium rounded-xl whitespace-nowrap transition-all duration-200 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700">Trading</button>
+            {% if is_admin %}
+            <button onclick="showSettingsTab('telegram')" id="settings-tab-telegram" class="flex-1 px-4 py-2.5 text-sm font-medium rounded-xl whitespace-nowrap transition-all duration-200 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700">Telegram</button>
+            {% endif %}
+            <button onclick="showSettingsTab('data')" id="settings-tab-data" class="flex-1 px-4 py-2.5 text-sm font-medium rounded-xl whitespace-nowrap transition-all duration-200 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700">Data</button>
+        </div>
+    </div>
+
+    <!-- Settings Cards Container -->
+    <div class="space-y-6">
+        <form method="post">
+            {% csrf_token %}
+
+            <!-- General Settings Card -->
+            <div id="settings-content-general" class="bg-white dark:bg-gray-800 rounded-2xl shadow-lg border border-gray-100 dark:border-gray-700 overflow-hidden">
+                <div class="p-5 border-b border-gray-100 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-700/50">
+                    <div class="flex items-center gap-2">
+                        <div class="w-8 h-8 bg-blue-100 dark:bg-blue-900/30 rounded-xl flex items-center justify-center">
+                            <i class="fas fa-cog text-blue-600 dark:text-blue-400"></i>
+                        </div>
+                        <h3 class="font-semibold text-gray-900 dark:text-white">General Settings</h3>
+                    </div>
+                </div>
+                
+                <div class="p-5 space-y-6">
+                    <!-- Appearance Section -->
+                    <div>
+                        <h4 class="text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">Appearance</h4>
+                        <div class="space-y-3">
+                            <!-- Dark Mode Toggle -->
+                            <div class="flex items-center justify-between p-4 bg-gray-50 dark:bg-gray-700/50 rounded-xl">
+                                <div class="flex items-center gap-3">
+                                    <div class="w-10 h-10 bg-yellow-100 dark:bg-gray-600 rounded-xl flex items-center justify-center">
+                                        <i class="fas {% if settings.dark_mode %}fa-moon{% else %}fa-sun{% endif %} text-yellow-600 dark:text-yellow-400"></i>
+                                    </div>
+                                    <div>
+                                        <div class="font-medium text-gray-900 dark:text-white">Dark Mode</div>
+                                        <div class="text-xs text-gray-500 dark:text-gray-400">Switch between light and dark theme</div>
+                                    </div>
+                                </div>
+                                <div class="flex items-center">
+                                    {{ form.dark_mode }}
+                                </div>
+                            </div>
+
+                            <!-- Notifications Toggle -->
+                            <div class="flex items-center justify-between p-4 bg-gray-50 dark:bg-gray-700/50 rounded-xl">
+                                <div class="flex items-center gap-3">
+                                    <div class="w-10 h-10 bg-purple-100 dark:bg-gray-600 rounded-xl flex items-center justify-center">
+                                        <i class="fas fa-bell text-purple-600 dark:text-purple-400"></i>
+                                    </div>
+                                    <div>
+                                        <div class="font-medium text-gray-900 dark:text-white">Notifications</div>
+                                        <div class="text-xs text-gray-500 dark:text-gray-400">Enable push notifications</div>
+                                    </div>
+                                </div>
+                                <div class="flex items-center">
+                                    {{ form.notifications_enabled }}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Account Section -->
+                    <div class="pt-4 border-t border-gray-100 dark:border-gray-700">
+                        <h4 class="text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">Account Details</h4>
+                        <div class="space-y-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Account Balance</label>
+                                <div class="relative">
+                                    <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                        <span class="text-gray-500 dark:text-gray-400">{{ settings.currency_symbol|default:'$' }}</span>
+                                    </div>
+                                    {{ form.account_balance }}
+                                </div>
+                                <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">This is your initial deposit amount</p>
+                            </div>
+
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Currency</label>
+                                {{ form.currency }}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Trading Settings Card -->
+            <div id="settings-content-trading" class="hidden bg-white dark:bg-gray-800 rounded-2xl shadow-lg border border-gray-100 dark:border-gray-700 overflow-hidden">
+                <div class="p-5 border-b border-gray-100 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-700/50">
+                    <div class="flex items-center gap-2">
+                        <div class="w-8 h-8 bg-green-100 dark:bg-green-900/30 rounded-xl flex items-center justify-center">
+                            <i class="fas fa-chart-line text-green-600 dark:text-green-400"></i>
+                        </div>
+                        <h3 class="font-semibold text-gray-900 dark:text-white">Trading Preferences</h3>
+                    </div>
+                </div>
+                
+                <div class="p-5 space-y-6">
+                    <div>
+                        <h4 class="text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">Risk Management</h4>
+                        
+                        <!-- Risk Percentage -->
+                        <div class="mb-4">
+                            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Default Risk %</label>
+                            {{ form.default_risk_percent }}
+                            <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">Percentage of account to risk per trade</p>
+                        </div>
+
+                        <!-- Stop Loss Pips -->
+                        <div class="mb-4">
+                            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Default Stop Loss (Pips)</label>
+                            {{ form.default_stop_loss_pips }}
+                            <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">Default stop loss in pips</p>
+                        </div>
+
+                        <!-- Leverage Selector -->
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Default Leverage</label>
+                            {{ form.default_leverage }}
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Telegram Settings Card (Admin Only) -->
+            {% if is_admin %}
+            <div id="settings-content-telegram" class="hidden bg-white dark:bg-gray-800 rounded-2xl shadow-lg border border-gray-100 dark:border-gray-700 overflow-hidden">
+                <div class="p-5 border-b border-gray-100 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-700/50">
+                    <div class="flex items-center gap-2">
+                        <div class="w-8 h-8 bg-sky-100 dark:bg-sky-900/30 rounded-xl flex items-center justify-center">
+                            <i class="fab fa-telegram text-sky-600 dark:text-sky-400"></i>
+                        </div>
+                        <h3 class="font-semibold text-gray-900 dark:text-white">Telegram Integration</h3>
+                    </div>
+                </div>
+                
+                <div class="p-5 space-y-6">
+                    <!-- Connection Status -->
+                    <div class="flex items-center justify-between p-4 bg-gray-50 dark:bg-gray-700/50 rounded-xl">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 {% if settings.telegram_bot_token and settings.telegram_chat_id %}bg-green-100 dark:bg-green-900/30{% else %}bg-gray-100 dark:bg-gray-600{% endif %} rounded-xl flex items-center justify-center">
+                                <i class="fab fa-telegram {% if settings.telegram_bot_token and settings.telegram_chat_id %}text-green-600 dark:text-green-400{% else %}text-gray-400 dark:text-gray-500{% endif %} text-xl"></i>
+                            </div>
+                            <div>
+                                <div class="font-medium text-gray-900 dark:text-white">Bot Status</div>
+                                <div class="text-xs {% if settings.telegram_bot_token and settings.telegram_chat_id %}text-green-600 dark:text-green-400{% else %}text-gray-500 dark:text-gray-400{% endif %}">
+                                    {% if settings.telegram_bot_token and settings.telegram_chat_id %}
+                                        <i class="fas fa-circle text-xs mr-1"></i> Connected
+                                    {% else %}
+                                        <i class="fas fa-circle text-xs mr-1"></i> Not Connected
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                        {% if settings.telegram_bot_token and settings.telegram_chat_id %}
+                        <button type="button" onclick="testTelegram()" class="px-3 py-1.5 bg-blue-600 text-white text-sm rounded-lg hover:bg-blue-700 transition">
+                            <i class="fas fa-paper-plane mr-1"></i> Test
+                        </button>
+                        {% endif %}
+                    </div>
+
+                    <!-- Configuration Fields -->
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Bot Token</label>
+                            {{ form.telegram_bot_token }}
+                            <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">Get your bot token from <a href="https://t.me/botfather" target="_blank" class="text-blue-600 hover:underline">@BotFather</a></p>
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Chat ID</label>
+                            {{ form.telegram_chat_id }}
+                            <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">The chat ID where signals will be sent</p>
+                        </div>
+                    </div>
+
+                    <!-- Setup Guide -->
+                    <div class="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-xl p-4">
+                        <div class="flex items-start gap-3">
+                            <i class="fas fa-info-circle text-blue-600 dark:text-blue-400 mt-0.5"></i>
+                            <div>
+                                <h4 class="text-sm font-medium text-blue-800 dark:text-blue-300 mb-2">How to setup your bot:</h4>
+                                <ol class="text-xs text-blue-700 dark:text-blue-400 space-y-1 ml-4 list-decimal">
+                                    <li>Message <a href="https://t.me/botfather" target="_blank" class="font-medium underline">@BotFather</a> on Telegram</li>
+                                    <li>Create a new bot with <code class="bg-blue-100 dark:bg-blue-900/50 px-1 rounded">/newbot</code></li>
+                                    <li>Copy the bot token provided</li>
+                                    <li>Add your bot to your channel/group</li>
+                                    <li>Use <a href="https://t.me/userinfobot" target="_blank" class="font-medium underline">@userinfobot</a> to get your chat ID</li>
+                                </ol>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Data Management Card -->
+            <div id="settings-content-data" class="hidden bg-white dark:bg-gray-800 rounded-2xl shadow-lg border border-gray-100 dark:border-gray-700 overflow-hidden">
+                <div class="p-5 border-b border-gray-100 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-700/50">
+                    <div class="flex items-center gap-2">
+                        <div class="w-8 h-8 bg-orange-100 dark:bg-orange-900/30 rounded-xl flex items-center justify-center">
+                            <i class="fas fa-database text-orange-600 dark:text-orange-400"></i>
+                        </div>
+                        <h3 class="font-semibold text-gray-900 dark:text-white">Data Management</h3>
+                    </div>
+                </div>
+                
+                <div class="p-5 space-y-6">
+                    <!-- Export Section -->
+                    <div>
+                        <h4 class="text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">Export Your Data</h4>
+                        <div class="grid grid-cols-3 gap-3">
+                            <a href="{% url 'export_trades' %}" class="flex flex-col items-center p-4 bg-gray-50 dark:bg-gray-700/50 rounded-xl hover:bg-gray-100 dark:hover:bg-gray-700 transition group">
+                                <div class="w-12 h-12 bg-blue-100 dark:bg-blue-900/30 rounded-xl flex items-center justify-center mb-2 group-hover:scale-110 transition">
+                                    <i class="fas fa-chart-line text-blue-600 dark:text-blue-400 text-xl"></i>
+                                </div>
+                                <span class="text-sm font-medium text-gray-900 dark:text-white">Trades</span>
+                                <span class="text-xs text-gray-500 dark:text-gray-400 mt-1">{{ trades_count }} records</span>
+                            </a>
+                            
+                            <a href="{% url 'export_tasks' %}" class="flex flex-col items-center p-4 bg-gray-50 dark:bg-gray-700/50 rounded-xl hover:bg-gray-100 dark:hover:bg-gray-700 transition group">
+                                <div class="w-12 h-12 bg-purple-100 dark:bg-purple-900/30 rounded-xl flex items-center justify-center mb-2 group-hover:scale-110 transition">
+                                    <i class="fas fa-tasks text-purple-600 dark:text-purple-400 text-xl"></i>
+                                </div>
+                                <span class="text-sm font-medium text-gray-900 dark:text-white">Tasks</span>
+                                <span class="text-xs text-gray-500 dark:text-gray-400 mt-1">{{ tasks_count }} records</span>
+                            </a>
+                            
+                            <a href="{% url 'export_signals' %}" class="flex flex-col items-center p-4 bg-gray-50 dark:bg-gray-700/50 rounded-xl hover:bg-gray-100 dark:hover:bg-gray-700 transition group">
+                                <div class="w-12 h-12 bg-orange-100 dark:bg-orange-900/30 rounded-xl flex items-center justify-center mb-2 group-hover:scale-110 transition">
+                                    <i class="fas fa-bell text-orange-600 dark:text-orange-400 text-xl"></i>
+                                </div>
+                                <span class="text-sm font-medium text-gray-900 dark:text-white">Signals</span>
+                                <span class="text-xs text-gray-500 dark:text-gray-400 mt-1">{{ signals_count }} records</span>
+                            </a>
+                        </div>
+                        <p class="text-xs text-gray-500 dark:text-gray-400 mt-3 text-center">Export your data as CSV files for backup or analysis</p>
+                    </div>
+
+                    <!-- Storage Stats -->
+                    <div class="pt-4 border-t border-gray-100 dark:border-gray-700">
+                        <h4 class="text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">Storage Overview</h4>
+                        <div class="bg-gradient-to-br from-blue-600 to-blue-700 rounded-xl p-4 text-white">
+                            <div class="flex items-center justify-between mb-3">
+                                <span class="text-sm opacity-90">Total Records</span>
+                                <span class="text-2xl font-bold">{{ trades_count|add:tasks_count|add:signals_count }}</span>
+                            </div>
+                            <div class="grid grid-cols-3 gap-2 text-center">
+                                <div>
+                                    <div class="text-xl font-bold">{{ trades_count }}</div>
+                                    <div class="text-xs opacity-80">Trades</div>
+                                </div>
+                                <div>
+                                    <div class="text-xl font-bold">{{ tasks_count }}</div>
+                                    <div class="text-xs opacity-80">Tasks</div>
+                                </div>
+                                <div>
+                                    <div class="text-xl font-bold">{{ signals_count }}</div>
+                                    <div class="text-xs opacity-80">Signals</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Save Button -->
+            <div class="flex gap-3 pt-4">
+                <button type="submit" class="flex-1 py-3.5 bg-gradient-to-r from-blue-600 to-blue-700 text-white rounded-xl font-medium hover:from-blue-700 hover:to-blue-800 transition shadow-lg shadow-blue-600/20">
+                    <i class="fas fa-save mr-2"></i>Save Settings
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- App Info Footer -->
+    <div class="mt-8 text-center">
+        <div class="inline-flex items-center gap-3 px-4 py-2 bg-gray-100 dark:bg-gray-800 rounded-full">
+            <div class="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
+            <span class="text-xs text-gray-600 dark:text-gray-400">Trader's Hub v1.0 • Your all-in-one trading toolkit</span>
+        </div>
+    </div>
+</div>
+
+<!-- Test Telegram Function -->
+<script>
+    function testTelegram() {
+        {% if settings.telegram_bot_token and settings.telegram_chat_id %}
+            fetch("{% url 'test_telegram' %}", {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': '{{ csrf_token }}',
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ test: true })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    alert('✅ ' + data.message);
+                } else {
+                    alert('❌ ' + data.message);
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('❌ Error sending test message. Please try again.');
+            });
+        {% else %}
+            alert('⚠️ Please configure your Telegram bot token and chat ID first.');
+        {% endif %}
+    }
+</script>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    function showSettingsTab(tab) {
+        // Hide all content cards
+        document.querySelectorAll('[id^="settings-content-"]').forEach(el => el.classList.add('hidden'));
+        
+        // Reset all tabs
+        document.querySelectorAll('[id^="settings-tab-"]').forEach(el => {
+            el.classList.remove('bg-blue-600', 'text-white', 'shadow-md');
+            el.classList.add('text-gray-600', 'dark:text-gray-300', 'hover:bg-gray-200', 'dark:hover:bg-gray-700');
+        });
+        
+        // Show selected content
+        const contentEl = document.getElementById('settings-content-' + tab);
+        if (contentEl) contentEl.classList.remove('hidden');
+        
+        // Activate selected tab
+        const tabEl = document.getElementById('settings-tab-' + tab);
+        if (tabEl) {
+            tabEl.classList.add('bg-blue-600', 'text-white', 'shadow-md');
+            tabEl.classList.remove('text-gray-600', 'dark:text-gray-300', 'hover:bg-gray-200', 'dark:hover:bg-gray-700');
+        }
+    }
+    
+    // Initialize active tab based on URL hash or default to general
+    document.addEventListener('DOMContentLoaded', function() {
+        const hash = window.location.hash.substring(1) || 'general';
+        if (['general', 'trading', 'telegram', 'data'].includes(hash)) {
+            showSettingsTab(hash);
+        } else {
+            showSettingsTab('general');
+        }
+    });
+</script>
+{% endblock %}

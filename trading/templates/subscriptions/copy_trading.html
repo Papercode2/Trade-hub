@@ -1,0 +1,199 @@
+{% extends 'trading/base.html' %}
+{% load humanize %}
+
+{% block title %}Copy Trading - Trader's Hub{% endblock %}
+{% block page_title %}Copy Trading{% endblock %}
+
+{% block authenticated_content %}
+<div class="max-w-7xl mx-auto px-4 pb-24">
+    
+    <!-- Master Trader Info -->
+    <div class="bg-gradient-to-r from-blue-600 to-purple-600 rounded-2xl p-6 mb-6 text-white shadow-lg">
+        <div class="flex items-center gap-4">
+            <div class="w-16 h-16 bg-white/20 backdrop-blur rounded-2xl flex items-center justify-center text-3xl font-bold">
+                {{ master.username|first|upper }}
+            </div>
+            <div>
+                <h2 class="text-2xl font-bold">You are following {{ master.username }}</h2>
+                <p class="text-blue-100">View their live trades and signals</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Stats Cards -->
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+        <div class="bg-white dark:bg-trading-card rounded-2xl p-5 shadow-lg border border-gray-100 dark:border-trading-border">
+            <div class="text-sm text-gray-500 dark:text-gray-400 mb-1">Total Trades</div>
+            <div class="text-3xl font-bold text-gray-900 dark:text-white">{{ total_trades }}</div>
+        </div>
+        <div class="bg-white dark:bg-trading-card rounded-2xl p-5 shadow-lg border border-gray-100 dark:border-trading-border">
+            <div class="text-sm text-gray-500 dark:text-gray-400 mb-1">Open Positions</div>
+            <div class="text-3xl font-bold text-gray-900 dark:text-white">{{ open_count }}</div>
+        </div>
+        <div class="bg-white dark:bg-trading-card rounded-2xl p-5 shadow-lg border border-gray-100 dark:border-trading-border">
+            <div class="text-sm text-gray-500 dark:text-gray-400 mb-1">Win Rate</div>
+            <div class="text-3xl font-bold text-gray-900 dark:text-white">{{ win_rate|floatformat:1 }}%</div>
+        </div>
+        <div class="bg-white dark:bg-trading-card rounded-2xl p-5 shadow-lg border border-gray-100 dark:border-trading-border">
+            <div class="text-sm text-gray-500 dark:text-gray-400 mb-1">Total P&L</div>
+            <div class="text-3xl font-bold {% if total_pnl >= 0 %}text-green-600 dark:text-green-400{% else %}text-red-600 dark:text-red-400{% endif %}">
+                {% if total_pnl >= 0 %}+{% endif %}{% if currency == 'USD' %}${% elif currency == 'EUR' %}€{% endif %}{{ total_pnl|floatformat:2 }}
+            </div>
+        </div>
+    </div>
+
+    <!-- Open Positions -->
+    <div class="bg-white dark:bg-trading-card rounded-2xl shadow-lg border border-gray-100 dark:border-trading-border overflow-hidden mb-6">
+        <div class="p-5 border-b border-gray-100 dark:border-trading-border bg-gray-50/50 dark:bg-gray-700/50">
+            <h3 class="font-semibold text-gray-900 dark:text-white flex items-center gap-2">
+                <i class="fas fa-door-open text-blue-600"></i>
+                {{ master.username }}'s Open Positions
+            </h3>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="w-full">
+                <thead class="bg-gray-50 dark:bg-gray-800 text-xs text-gray-500 dark:text-gray-400">
+                    <tr>
+                        <th class="px-5 py-3 text-left">Pair</th>
+                        <th class="px-5 py-3 text-left">Direction</th>
+                        <th class="px-5 py-3 text-right">Entry</th>
+                        <th class="px-5 py-3 text-right">SL</th>
+                        <th class="px-5 py-3 text-right">TP</th>
+                        <th class="px-5 py-3 text-right">Lots</th>
+                        <th class="px-5 py-3 text-right">Current P&L</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-100 dark:divide-trading-border">
+                    {% for trade in open_trades %}
+                    <tr class="hover:bg-gray-50 dark:hover:bg-trading-hover/50 transition">
+                        <td class="px-5 py-4 font-medium">{{ trade.pair }}</td>
+                        <td class="px-5 py-4">
+                            <span class="px-2 py-1 text-xs rounded-lg 
+                                {% if trade.direction == 'BUY' %}bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400
+                                {% else %}bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400{% endif %}">
+                                {{ trade.direction }}
+                            </span>
+                        </td>
+                        <td class="px-5 py-4 text-right">{{ trade.entry_price }}</td>
+                        <td class="px-5 py-4 text-right">{{ trade.stop_loss }}</td>
+                        <td class="px-5 py-4 text-right">{{ trade.take_profit }}</td>
+                        <td class="px-5 py-4 text-right">{{ trade.lot_size }}</td>
+                        <td class="px-5 py-4 text-right {% if trade.pnl >= 0 %}text-green-600{% else %}text-red-600{% endif %}">
+                            {% if trade.pnl %}{% if trade.pnl >= 0 %}+{% endif %}{{ trade.pnl|floatformat:2 }}{% else %}0.00{% endif %}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="7" class="px-5 py-8 text-center text-gray-500">No open positions</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Recent Trades -->
+    <div class="bg-white dark:bg-trading-card rounded-2xl shadow-lg border border-gray-100 dark:border-trading-border overflow-hidden mb-6">
+        <div class="p-5 border-b border-gray-100 dark:border-trading-border bg-gray-50/50 dark:bg-gray-700/50 flex justify-between items-center">
+            <h3 class="font-semibold text-gray-900 dark:text-white flex items-center gap-2">
+                <i class="fas fa-history text-blue-600"></i>
+                {{ master.username }}'s Recent Trades
+            </h3>
+            <a href="{% url 'journal' %}" class="text-sm text-blue-600 hover:underline">View All →</a>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="w-full">
+                <thead class="bg-gray-50 dark:bg-gray-800 text-xs text-gray-500 dark:text-gray-400">
+                    <tr>
+                        <th class="px-5 py-3 text-left">Date</th>
+                        <th class="px-5 py-3 text-left">Pair</th>
+                        <th class="px-5 py-3 text-left">Direction</th>
+                        <th class="px-5 py-3 text-right">Entry</th>
+                        <th class="px-5 py-3 text-right">Exit</th>
+                        <th class="px-5 py-3 text-right">P&L</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-100 dark:divide-trading-border">
+                    {% for trade in recent_trades %}
+                    <tr class="hover:bg-gray-50 dark:hover:bg-trading-hover/50 transition">
+                        <td class="px-5 py-4">{{ trade.open_date|date:"Y-m-d H:i" }}</td>
+                        <td class="px-5 py-4 font-medium">{{ trade.pair }}</td>
+                        <td class="px-5 py-4">
+                            <span class="px-2 py-1 text-xs rounded-lg 
+                                {% if trade.direction == 'BUY' %}bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400
+                                {% else %}bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400{% endif %}">
+                                {{ trade.direction }}
+                            </span>
+                        </td>
+                        <td class="px-5 py-4 text-right">{{ trade.entry_price }}</td>
+                        <td class="px-5 py-4 text-right">{{ trade.exit_price|default:'—' }}</td>
+                        <td class="px-5 py-4 text-right {% if trade.pnl >= 0 %}text-green-600{% else %}text-red-600{% endif %}">
+                            {% if trade.pnl %}{% if trade.pnl >= 0 %}+{% endif %}{{ trade.pnl|floatformat:2 }}{% else %}Open{% endif %}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="6" class="px-5 py-8 text-center text-gray-500">No trades yet</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Recent Signals -->
+    <div class="bg-white dark:bg-trading-card rounded-2xl shadow-lg border border-gray-100 dark:border-trading-border overflow-hidden">
+        <div class="p-5 border-b border-gray-100 dark:border-trading-border bg-gray-50/50 dark:bg-gray-700/50 flex justify-between items-center">
+            <h3 class="font-semibold text-gray-900 dark:text-white flex items-center gap-2">
+                <i class="fas fa-bell text-blue-600"></i>
+                {{ master.username }}'s Recent Signals
+            </h3>
+            <a href="{% url 'signals' %}" class="text-sm text-blue-600 hover:underline">View All →</a>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="w-full">
+                <thead class="bg-gray-50 dark:bg-gray-800 text-xs text-gray-500 dark:text-gray-400">
+                    <tr>
+                        <th class="px-5 py-3 text-left">Date</th>
+                        <th class="px-5 py-3 text-left">Pair</th>
+                        <th class="px-5 py-3 text-left">Direction</th>
+                        <th class="px-5 py-3 text-right">Entry</th>
+                        <th class="px-5 py-3 text-right">SL</th>
+                        <th class="px-5 py-3 text-right">TP</th>
+                        <th class="px-5 py-3 text-center">Status</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-100 dark:divide-trading-border">
+                    {% for signal in signals|slice:":5" %}
+                    <tr class="hover:bg-gray-50 dark:hover:bg-trading-hover/50 transition">
+                        <td class="px-5 py-4">{{ signal.created_at|date:"Y-m-d H:i" }}</td>
+                        <td class="px-5 py-4 font-medium">{{ signal.pair }}</td>
+                        <td class="px-5 py-4">
+                            <span class="px-2 py-1 text-xs rounded-lg 
+                                {% if signal.direction == 'BUY' %}bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400
+                                {% else %}bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400{% endif %}">
+                                {{ signal.direction }}
+                            </span>
+                        </td>
+                        <td class="px-5 py-4 text-right">{{ signal.entry_price }}</td>
+                        <td class="px-5 py-4 text-right">{{ signal.stop_loss }}</td>
+                        <td class="px-5 py-4 text-right">{{ signal.take_profit }}</td>
+                        <td class="px-5 py-4 text-center">
+                            {% if signal.triggered %}
+                            <span class="px-2 py-1 text-xs bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400 rounded-lg">Triggered</span>
+                            {% else %}
+                            <span class="px-2 py-1 text-xs bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-400 rounded-lg">Pending</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="7" class="px-5 py-8 text-center text-gray-500">No signals yet</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

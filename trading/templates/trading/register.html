@@ -1,0 +1,135 @@
+{% extends 'trading/base.html' %}
+
+{% block title %}Register - Trader's Hub{% endblock %}
+{% block page_title %}Register{% endblock %}
+
+{% block unauthenticated_content %}
+<div class="min-h-[80vh] flex items-center justify-center">
+    <div class="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-8 w-full max-w-md">
+        <div class="text-center mb-8">
+            <div class="bg-blue-600 p-3 rounded-xl inline-block mb-4">
+                <i class="fas fa-chart-line text-white text-2xl"></i>
+            </div>
+            <h1 class="text-2xl font-bold dark:text-white">Create Account</h1>
+            <p class="text-gray-500 dark:text-gray-400">Start your trading journey with Trader's Hub</p>
+        </div>
+
+        <form method="post" class="space-y-4" id="registerForm">
+            {% csrf_token %}
+
+            <div>
+                <label class="block text-sm font-medium mb-1 dark:text-gray-300">Username</label>
+                <input type="text" name="username" value="{{ form.username.value|default:'' }}" required
+                       class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-gray-800 dark:border-gray-700 dark:text-white"
+                       placeholder="Choose a username">
+                {% if form.username.errors %}
+                <p class="text-sm text-red-600 mt-1">{{ form.username.errors.0 }}</p>
+                {% endif %}
+            </div>
+
+            <div>
+                <label class="block text-sm font-medium mb-1 dark:text-gray-300">Email</label>
+                <input type="email" name="email" value="{{ form.email.value|default:'' }}" required
+                       class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-gray-800 dark:border-gray-700 dark:text-white"
+                       placeholder="Enter your email">
+                {% if form.email.errors %}
+                <p class="text-sm text-red-600 mt-1">{{ form.email.errors.0 }}</p>
+                {% endif %}
+            </div>
+
+            <div>
+                <label class="block text-sm font-medium mb-1 dark:text-gray-300">Password</label>
+                <input type="password" name="password" required
+                       class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-gray-800 dark:border-gray-700 dark:text-white"
+                       placeholder="Create a password">
+            </div>
+
+            <div>
+                <label class="block text-sm font-medium mb-1 dark:text-gray-300">Confirm Password</label>
+                <input type="password" name="password2" required
+                       class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-gray-800 dark:border-gray-700 dark:text-white"
+                       placeholder="Confirm your password">
+                {% if form.non_field_errors %}
+                <p class="text-sm text-red-600 mt-1">{{ form.non_field_errors.0 }}</p>
+                {% endif %}
+            </div>
+
+            <!-- Account Type Selection -->
+            <div>
+                <label class="block text-sm font-medium mb-2 dark:text-gray-300">Account Type</label>
+                <div class="flex gap-4">
+                    <label class="flex items-center gap-2 cursor-pointer">
+                        <input type="radio" name="account_type" value="DEMO" checked class="w-4 h-4 text-blue-600">
+                        <span class="text-sm dark:text-gray-300">Demo Account</span>
+                    </label>
+                    <label class="flex items-center gap-2 cursor-pointer">
+                        <input type="radio" name="account_type" value="REAL" class="w-4 h-4 text-blue-600">
+                        <span class="text-sm dark:text-gray-300">Real Account</span>
+                    </label>
+                </div>
+            </div>
+
+            <!-- Real Account Fields (hidden initially) -->
+            <div id="realFields" class="space-y-4 hidden">
+                <div>
+                    <label class="block text-sm font-medium mb-1 dark:text-gray-300">Your Current Balance</label>
+                    <input type="number" name="real_balance" step="0.01" min="0" value="{{ form.real_balance.value|default:'' }}"
+                           class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-gray-800 dark:border-gray-700 dark:text-white"
+                           placeholder="e.g., 5000.00">
+                    <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">Enter your actual account balance</p>
+                    {% if form.real_balance.errors %}
+                    <p class="text-sm text-red-600 mt-1">{{ form.real_balance.errors.0 }}</p>
+                    {% endif %}
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium mb-1 dark:text-gray-300">Broker Name (Optional)</label>
+                    <input type="text" name="broker_name" value="{{ form.broker_name.value|default:'' }}"
+                           class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-gray-800 dark:border-gray-700 dark:text-white"
+                           placeholder="e.g., Interactive Brokers">
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium mb-1 dark:text-gray-300">Account Number (Optional)</label>
+                    <input type="text" name="account_number" value="{{ form.account_number.value|default:'' }}"
+                           class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-gray-800 dark:border-gray-700 dark:text-white"
+                           placeholder="Your account number">
+                </div>
+            </div>
+
+            <button type="submit" class="w-full py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">
+                Create Account
+            </button>
+        </form>
+
+        <div class="mt-6 text-center">
+            <p class="text-sm text-gray-500 dark:text-gray-400">
+                Already have an account? 
+                <a href="{% url 'login' %}" class="text-blue-600 hover:text-blue-700">Sign in</a>
+            </p>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const demoRadio = document.querySelector('input[value="DEMO"]');
+        const realRadio = document.querySelector('input[value="REAL"]');
+        const realFields = document.getElementById('realFields');
+
+        function toggleRealFields() {
+            if (realRadio.checked) {
+                realFields.classList.remove('hidden');
+            } else {
+                realFields.classList.add('hidden');
+            }
+        }
+
+        demoRadio.addEventListener('change', toggleRealFields);
+        realRadio.addEventListener('change', toggleRealFields);
+
+        // Initial state
+        toggleRealFields();
+    });
+</script>
+{% endblock %}

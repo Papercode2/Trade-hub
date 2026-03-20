@@ -1,0 +1,612 @@
+{% extends 'trading/base.html' %}
+
+{% block title %}Dashboard - Trader's Hub{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+
+{% block authenticated_content %}
+<div class="max-w-7xl mx-auto px-4 pb-24">
+    
+    <!-- Dismissible Welcome Alert -->
+    {% if show_welcome %}
+    <div id="welcomeAlert" class="bg-gradient-to-r from-blue-600/10 to-purple-600/10 border border-blue-200 dark:border-blue-800 rounded-2xl p-4 mb-6 flex items-center justify-between backdrop-blur-sm">
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 bg-gradient-to-br from-blue-600 to-purple-600 rounded-xl flex items-center justify-center shadow-lg shadow-blue-600/20">
+                <i class="fas fa-hand-wave text-white"></i>
+            </div>
+            <div>
+                <p class="text-sm text-gray-700 dark:text-gray-300">
+                    Welcome back, <span class="font-semibold text-gray-900 dark:text-white">{{ user.username }}</span>! 👋
+                </p>
+            </div>
+        </div>
+        <button onclick="dismissWelcome()" class="w-8 h-8 rounded-lg flex items-center justify-center hover:bg-gray-100 dark:hover:bg-gray-700 transition">
+            <i class="fas fa-times text-gray-500 dark:text-gray-400"></i>
+        </button>
+    </div>
+    {% endif %}
+
+    <!-- Account Overview Card - Premium Gradient -->
+    <div class="bg-gradient-to-br from-blue-600 to-purple-600 rounded-2xl p-6 mb-6 text-white shadow-xl relative overflow-hidden">
+        <!-- Decorative elements -->
+        <div class="absolute top-0 right-0 w-40 h-40 bg-white/10 rounded-full blur-3xl"></div>
+        <div class="absolute bottom-0 left-0 w-20 h-20 bg-white/10 rounded-full blur-2xl"></div>
+        
+        <div class="relative">
+            <!-- Profile Row -->
+            <div class="flex items-center gap-3 mb-6">
+                <div class="w-12 h-12 bg-white/20 backdrop-blur rounded-2xl flex items-center justify-center">
+                    <i class="fas fa-user-circle text-white text-2xl"></i>
+                </div>
+                <div>
+                    <p class="text-sm text-<p class="text-sm text-gray-400">{{ user.username }}</p>
+        <span class="text-xs px-2 py-0.5 rounded-full {% if settings.account_type == 'DEMO' %}bg-yellow-500/20 text-yellow-400{% else %}bg-green-500/20 text-green-400{% endif %}">
+            {{ settings.get_account_type_display }}
+        </span>
+
+                </div>
+            </div>
+            <!-- Inside the account card, near the username -->
+
+            <!-- Account Stats -->
+            <div class="grid grid-cols-2 gap-4 mb-4">
+                <div>
+                    <p class="text-xs text-white/70 uppercase tracking-wider mb-1">Initial Deposit</p>
+                    <p class="text-3xl font-bold">
+                        {% if settings.currency == 'USD' %}${% elif settings.currency == 'EUR' %}€{% endif %}{{ account_balance|floatformat:2 }}
+                    </p>
+                </div>
+                <div>
+                    <p class="text-xs text-white/70 uppercase tracking-wider mb-1">Current Equity</p>
+                    <p class="text-2xl font-bold {% if equity >= account_balance %}text-green-300{% else %}text-red-300{% endif %}">
+                        {% if settings.currency == 'USD' %}${% elif settings.currency == 'EUR' %}€{% endif %}{{ equity|floatformat:2 }}
+                    </p>
+                </div>
+            </div>
+            
+            <!-- Today's P&L & Open Positions -->
+            <div class="grid grid-cols-2 gap-4 pt-4 border-t border-white/20">
+                <div>
+                    <span class="text-xs text-white/70">Today's P&L</span>
+                    <span class="block text-lg font-bold {% if todays_pnl >= 0 %}text-green-300{% else %}text-red-300{% endif %}">
+                        {% if todays_pnl >= 0 %}+{% endif %}{% if settings.currency == 'USD' %}${% elif settings.currency == 'EUR' %}€{% endif %}{{ todays_pnl|floatformat:2 }}
+                    </span>
+                </div>
+                <div>
+                    <span class="text-xs text-white/70">Open Positions</span>
+                    <span class="block text-lg font-bold">{{ open_trades_count }}</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Actions Carousel -->
+    <div class="mb-8">
+        <div class="flex items-center justify-between mb-4">
+            <h2 class="text-sm font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wider">Quick Actions</h2>
+            <div class="flex gap-1">
+                <button id="prevService" class="w-8 h-8 rounded-full bg-gray-100 dark:bg-gray-700 flex items-center justify-center hover:bg-gray-200 dark:hover:bg-gray-600 transition">
+                    <i class="fas fa-chevron-left text-gray-600 dark:text-gray-300"></i>
+                </button>
+                <button id="nextService" class="w-8 h-8 rounded-full bg-gray-100 dark:bg-gray-700 flex items-center justify-center hover:bg-gray-200 dark:hover:bg-gray-600 transition">
+                    <i class="fas fa-chevron-right text-gray-600 dark:text-gray-300"></i>
+                </button>
+            </div>
+        </div>
+        
+        <div class="relative overflow-hidden rounded-2xl">
+            <div id="servicesCarousel" class="flex transition-transform duration-500 ease-out">
+                <!-- Calculator -->
+                <div class="w-full flex-shrink-0 px-1">
+                    <a href="{% url 'calculator' %}" class="block bg-gradient-to-br from-blue-600 to-blue-700 rounded-2xl p-5 text-white shadow-lg hover:shadow-xl transition transform hover:scale-[1.02]">
+                        <div class="flex items-center gap-4">
+                            <div class="w-14 h-14 bg-white/20 backdrop-blur rounded-xl flex items-center justify-center">
+                                <i class="fas fa-calculator text-white text-2xl"></i>
+                            </div>
+                            <div>
+                                <h3 class="text-lg font-bold mb-1">Calculator</h3>
+                                <p class="text-blue-200 text-xs">Risk & lot size</p>
+                            </div>
+                        </div>
+                        <div class="mt-2 text-right">
+                            <span class="text-white/80 text-xs">Tap to open →</span>
+                        </div>
+                    </a>
+                </div>
+                
+                <!-- New Trade -->
+                <div class="w-full flex-shrink-0 px-1">
+                    <button id="openAddTradeBtn" class="w-full block bg-gradient-to-br from-green-600 to-green-700 rounded-2xl p-5 text-white shadow-lg hover:shadow-xl transition transform hover:scale-[1.02] text-left">
+                        <div class="flex items-center gap-4">
+                            <div class="w-14 h-14 bg-white/20 backdrop-blur rounded-xl flex items-center justify-center">
+                                <i class="fas fa-plus text-white text-2xl"></i>
+                            </div>
+                            <div>
+                                <h3 class="text-lg font-bold mb-1">New Trade</h3>
+                                <p class="text-green-200 text-xs">Quick entry</p>
+                            </div>
+                        </div>
+                        <div class="mt-2 text-right">
+                            <span class="text-white/80 text-xs">Tap to open →</span>
+                        </div>
+                    </button>
+                </div>
+                
+                <!-- Signals -->
+                <div class="w-full flex-shrink-0 px-1">
+                    <a href="{% url 'signals' %}" class="block bg-gradient-to-br from-orange-600 to-orange-700 rounded-2xl p-5 text-white shadow-lg hover:shadow-xl transition transform hover:scale-[1.02]">
+                        <div class="flex items-center gap-4">
+                            <div class="w-14 h-14 bg-white/20 backdrop-blur rounded-xl flex items-center justify-center">
+                                <i class="fas fa-bell text-white text-2xl"></i>
+                            </div>
+                            <div>
+                                <h3 class="text-lg font-bold mb-1">Signals</h3>
+                                <p class="text-orange-200 text-xs">Live alerts</p>
+                            </div>
+                        </div>
+                        <div class="mt-2 text-right">
+                            <span class="text-white/80 text-xs">Tap to open →</span>
+                        </div>
+                    </a>
+                </div>
+                
+                <!-- Tasks -->
+                <div class="w-full flex-shrink-0 px-1">
+                    <a href="{% url 'tasks' %}" class="block bg-gradient-to-br from-purple-600 to-purple-700 rounded-2xl p-5 text-white shadow-lg hover:shadow-xl transition transform hover:scale-[1.02]">
+                        <div class="flex items-center gap-4">
+                            <div class="w-14 h-14 bg-white/20 backdrop-blur rounded-xl flex items-center justify-center">
+                                <i class="fas fa-tasks text-white text-2xl"></i>
+                            </div>
+                            <div>
+                                <h3 class="text-lg font-bold mb-1">Tasks</h3>
+                                <p class="text-purple-200 text-xs">To-do list</p>
+                            </div>
+                        </div>
+                        <div class="mt-2 text-right">
+                            <span class="text-white/80 text-xs">Tap to open →</span>
+                        </div>
+                    </a>
+                </div>
+                
+                <!-- Analytics -->
+                <div class="w-full flex-shrink-0 px-1">
+                    <a href="{% url 'analytics' %}" class="block bg-gradient-to-br from-indigo-600 to-indigo-700 rounded-2xl p-5 text-white shadow-lg hover:shadow-xl transition transform hover:scale-[1.02]">
+                        <div class="flex items-center gap-4">
+                            <div class="w-14 h-14 bg-white/20 backdrop-blur rounded-xl flex items-center justify-center">
+                                <i class="fas fa-chart-bar text-white text-2xl"></i>
+                            </div>
+                            <div>
+                                <h3 class="text-lg font-bold mb-1">Analytics</h3>
+                                <p class="text-indigo-200 text-xs">Performance</p>
+                            </div>
+                        </div>
+                        <div class="mt-2 text-right">
+                            <span class="text-white/80 text-xs">Tap to open →</span>
+                        </div>
+                    </a>
+                </div>
+            </div>
+            
+            <!-- Carousel Indicators -->
+            <div class="flex justify-center gap-1.5 mt-4">
+                <span class="service-indicator w-1.5 h-1.5 rounded-full bg-blue-600"></span>
+                <span class="service-indicator w-1.5 h-1.5 rounded-full bg-gray-300 dark:bg-gray-600"></span>
+                <span class="service-indicator w-1.5 h-1.5 rounded-full bg-gray-300 dark:bg-gray-600"></span>
+                <span class="service-indicator w-1.5 h-1.5 rounded-full bg-gray-300 dark:bg-gray-600"></span>
+                <span class="service-indicator w-1.5 h-1.5 rounded-full bg-gray-300 dark:bg-gray-600"></span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Stats Grid - Premium Cards -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+        <div class="bg-white dark:bg-trading-card rounded-2xl p-5 shadow-lg border border-gray-100 dark:border-trading-border hover-scale">
+            <div class="flex items-center justify-between mb-3">
+                <div class="w-10 h-10 bg-gradient-to-br from-green-500 to-green-600 rounded-xl flex items-center justify-center shadow-lg shadow-green-500/20">
+                    <i class="fas fa-arrow-trend-up text-white"></i>
+                </div>
+                <span class="text-2xl font-bold text-gray-900 dark:text-white">{{ win_rate|floatformat:1 }}%</span>
+            </div>
+            <div class="text-sm text-gray-500 dark:text-gray-400">Win Rate</div>
+            <div class="text-xs text-gray-400 dark:text-gray-500 mt-1">{{ winning_trades }}W / {{ losing_trades }}L</div>
+        </div>
+
+        <div class="bg-white dark:bg-trading-card rounded-2xl p-5 shadow-lg border border-gray-100 dark:border-trading-border hover-scale">
+            <div class="flex items-center justify-between mb-3">
+                <div class="w-10 h-10 bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl flex items-center justify-center shadow-lg shadow-blue-500/20">
+                    <i class="fas fa-chart-line text-white"></i>
+                </div>
+                <span class="text-2xl font-bold text-gray-900 dark:text-white">{{ avg_risk_reward|floatformat:2 }}</span>
+            </div>
+            <div class="text-sm text-gray-500 dark:text-gray-400">Avg R:R</div>
+        </div>
+
+        <div class="bg-white dark:bg-trading-card rounded-2xl p-5 shadow-lg border border-gray-100 dark:border-trading-border hover-scale">
+            <div class="flex items-center justify-between mb-3">
+                <div class="w-10 h-10 bg-gradient-to-br from-purple-500 to-purple-600 rounded-xl flex items-center justify-center shadow-lg shadow-purple-500/20">
+                    <i class="fas fa-dollar-sign text-white"></i>
+                </div>
+                <span class="text-2xl font-bold {% if total_pnl >= 0 %}text-green-600 dark:text-green-400{% else %}text-red-600 dark:text-red-400{% endif %}">
+                    {% if total_pnl >= 0 %}+{% endif %}{% if settings.currency == 'USD' %}${% elif settings.currency == 'EUR' %}€{% endif %}{{ total_pnl|floatformat:2 }}
+                </span>
+            </div>
+            <div class="text-sm text-gray-500 dark:text-gray-400">Total P&L</div>
+        </div>
+
+        <div class="bg-white dark:bg-trading-card rounded-2xl p-5 shadow-lg border border-gray-100 dark:border-trading-border hover-scale">
+            <div class="flex items-center justify-between mb-3">
+                <div class="w-10 h-10 bg-gradient-to-br from-orange-500 to-orange-600 rounded-xl flex items-center justify-center shadow-lg shadow-orange-500/20">
+                    <i class="fas fa-chart-pie text-white"></i>
+                </div>
+                <span class="text-2xl font-bold text-gray-900 dark:text-white">{{ profit_factor|floatformat:2 }}</span>
+            </div>
+            <div class="text-sm text-gray-500 dark:text-gray-400">Profit Factor</div>
+        </div>
+    </div>
+
+    <!-- Recent Trades -->
+    <div class="bg-white dark:bg-trading-card rounded-2xl shadow-lg border border-gray-100 dark:border-trading-border overflow-hidden mb-6">
+        <div class="p-5 border-b border-gray-100 dark:border-trading-border flex items-center justify-between bg-gray-50/50 dark:bg-gray-700/50">
+            <h3 class="font-semibold text-gray-900 dark:text-white flex items-center gap-2">
+                <i class="fas fa-clock-rotate-left text-blue-600 dark:text-blue-400"></i>
+                Recent Trades
+            </h3>
+            <a href="{% url 'journal' %}" class="text-sm text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-1">
+                View All <i class="fas fa-arrow-right text-xs"></i>
+            </a>
+        </div>
+        <div class="divide-y divide-gray-100 dark:divide-trading-border">
+            {% for trade in todays_trades|slice:":5" %}
+            <div class="p-4 flex items-center justify-between hover:bg-gray-50 dark:hover:bg-trading-hover/50 transition">
+                <div class="flex items-center gap-3">
+                    <span class="px-3 py-1.5 text-xs font-medium rounded-lg 
+                        {% if trade.direction == 'BUY' %}bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 border border-blue-200 dark:border-blue-800
+                        {% else %}bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400 border border-red-200 dark:border-red-800{% endif %}">
+                        <i class="fas fa-{% if trade.direction == 'BUY' %}arrow-up{% else %}arrow-down{% endif %} mr-1"></i>{{ trade.direction }}
+                    </span>
+                    <span class="font-semibold text-gray-900 dark:text-white">{{ trade.pair }}</span>
+                </div>
+                <span class="font-medium {% if trade.pnl >= 0 %}text-green-600 dark:text-green-400{% else %}text-red-600 dark:text-red-400{% endif %}">
+                    {% if trade.pnl %}
+                        {% if trade.pnl >= 0 %}+{% endif %}{% if settings.currency == 'USD' %}${% elif settings.currency == 'EUR' %}€{% endif %}{{ trade.pnl|floatformat:2 }}
+                    {% else %}
+                        <span class="text-gray-500 dark:text-gray-400">Open</span>
+                    {% endif %}
+                </span>
+            </div>
+            {% empty %}
+            <div class="p-8 text-center text-gray-500 dark:text-gray-400">
+                <i class="fas fa-chart-line text-4xl mb-3 opacity-30"></i>
+                <p class="text-sm">No trades today yet</p>
+                <button onclick="document.getElementById('openAddTradeBtn').click()" class="mt-3 text-blue-600 dark:text-blue-400 text-sm hover:underline">
+                    Add your first trade
+                </button>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Tasks & Signals Summary -->
+    <div class="grid grid-cols-2 gap-4 mb-6">
+        <div class="bg-white dark:bg-trading-card rounded-2xl shadow-lg border border-gray-100 dark:border-trading-border overflow-hidden">
+            <div class="p-4 border-b border-gray-100 dark:border-trading-border bg-gray-50/50 dark:bg-gray-700/50">
+                <div class="flex items-center gap-2">
+                    <div class="w-8 h-8 bg-blue-100 dark:bg-blue-900/30 rounded-lg flex items-center justify-center">
+                        <i class="fas fa-tasks text-blue-600 dark:text-blue-400"></i>
+                    </div>
+                    <h4 class="font-medium text-gray-900 dark:text-white">Tasks</h4>
+                </div>
+            </div>
+            <div class="p-4">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-sm text-gray-500 dark:text-gray-400">Pending</span>
+                    <span class="text-2xl font-bold text-gray-900 dark:text-white">{{ pending_tasks_count }}</span>
+                </div>
+                <div class="w-full h-2 bg-gray-200 dark:bg-gray-700 rounded-full overflow-hidden">
+                    <div class="h-full bg-gradient-to-r from-blue-600 to-purple-600 rounded-full" style="width: {% widthratio pending_tasks_count tasks_count 100 %}%"></div>
+                </div>
+                <a href="{% url 'tasks' %}" class="mt-3 block w-full py-2 text-center text-sm bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 rounded-lg text-gray-700 dark:text-gray-300 transition">
+                    Manage Tasks
+                </a>
+            </div>
+        </div>
+
+        <div class="bg-white dark:bg-trading-card rounded-2xl shadow-lg border border-gray-100 dark:border-trading-border overflow-hidden">
+            <div class="p-4 border-b border-gray-100 dark:border-trading-border bg-gray-50/50 dark:bg-gray-700/50">
+                <div class="flex items-center gap-2">
+                    <div class="w-8 h-8 bg-orange-100 dark:bg-orange-900/30 rounded-lg flex items-center justify-center">
+                        <i class="fas fa-bell text-orange-600 dark:text-orange-400"></i>
+                    </div>
+                    <h4 class="font-medium text-gray-900 dark:text-white">Signals</h4>
+                </div>
+            </div>
+            <div class="p-4">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-sm text-gray-500 dark:text-gray-400">Active</span>
+                    <span class="text-2xl font-bold text-gray-900 dark:text-white">{{ active_signals_count }}</span>
+                </div>
+                <div class="flex flex-wrap gap-1 mt-2">
+                    {% for signal in active_signals|slice:":3" %}
+                    <span class="px-2 py-1 text-xs border border-gray-200 dark:border-gray-700 rounded-full text-gray-700 dark:text-gray-300">{{ signal.pair }}</span>
+                    {% empty %}
+                    <span class="text-xs text-gray-400">No active signals</span>
+                    {% endfor %}
+                </div>
+                <a href="{% url 'signals' %}" class="mt-3 block w-full py-2 text-center text-sm bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 rounded-lg text-gray-700 dark:text-gray-300 transition">
+                    View Signals
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Floating Action Button (Binance Style) -->
+<button id="openAddTrade" 
+        class="fixed bottom-24 right-6 w-14 h-14 rounded-full bg-gradient-to-r from-blue-600 to-purple-600 shadow-xl flex items-center justify-center text-white text-2xl hover:from-blue-700 hover:to-purple-700 active:scale-95 transition-all duration-200 z-30">
+    <i class="fas fa-plus"></i>
+</button>
+
+<!-- Bottom Sheet Modal (Slide-up) -->
+<div id="modalBackdrop"
+     class="fixed inset-0 bg-black/50 backdrop-blur-sm opacity-0 pointer-events-none transition-opacity duration-300 z-40">
+</div>
+
+<div id="bottomSheet"
+     class="fixed bottom-0 left-0 right-0 bg-white dark:bg-trading-card rounded-t-2xl shadow-2xl translate-y-full transition-transform duration-300 ease-out z-50 border-t border-gray-200 dark:border-trading-border">
+
+    <!-- Drag Handle -->
+    <div class="w-12 h-1 bg-gray-300 dark:bg-gray-600 rounded-full mx-auto my-3"></div>
+
+    <div class="px-5 pb-8 max-h-[80vh] overflow-y-auto">
+        <h2 class="text-xl font-bold mb-6 text-gray-900 dark:text-white">Add New Trade</h2>
+
+        <form method="post" action="{% url 'journal' %}" class="space-y-5">
+            {% csrf_token %}
+            
+            <!-- Pair & Direction -->
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">Pair</label>
+                    <input type="text" name="pair" required
+                           class="w-full px-4 py-3 bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 dark:text-white"
+                           placeholder="EURUSD">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">Direction</label>
+                    <select name="direction" class="w-full px-4 py-3 bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 dark:text-white">
+                        <option value="BUY">BUY</option>
+                        <option value="SELL">SELL</option>
+                    </select>
+                </div>
+            </div>
+            
+            <!-- Entry, SL, TP -->
+            <div class="grid grid-cols-3 gap-2">
+                <div>
+                    <label class="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">Entry</label>
+                    <input type="number" name="entry_price" step="0.00001" required
+                           class="w-full px-3 py-3 bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 dark:text-white">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">SL</label>
+                    <input type="number" name="stop_loss" step="0.00001" required
+                           class="w-full px-3 py-3 bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 dark:text-white">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">TP</label>
+                    <input type="number" name="take_profit" step="0.00001" required
+                           class="w-full px-3 py-3 bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 dark:text-white">
+                </div>
+            </div>
+            
+            <!-- Lot Size & Leverage -->
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">Lot Size</label>
+                    <input type="number" name="lot_size" step="0.01" required
+                           class="w-full px-4 py-3 bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 dark:text-white">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">Leverage</label>
+                    <input type="number" name="leverage" value="100"
+                           class="w-full px-4 py-3 bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 dark:text-white">
+                </div>
+            </div>
+            
+            <!-- Strategy & Timeframe -->
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">Strategy</label>
+                    <input type="text" name="strategy"
+                           class="w-full px-4 py-3 bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 dark:text-white"
+                           placeholder="Scalping">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">Timeframe</label>
+                    <select name="timeframe" class="w-full px-4 py-3 bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 dark:text-white">
+                        <option value="M1">M1</option>
+                        <option value="M5">M5</option>
+                        <option value="M15">M15</option>
+                        <option value="M30">M30</option>
+                        <option value="H1" selected>H1</option>
+                        <option value="H4">H4</option>
+                        <option value="D1">D1</option>
+                    </select>
+                </div>
+            </div>
+            
+            <!-- Notes -->
+            <div>
+                <label class="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">Notes (Optional)</label>
+                <textarea name="notes" rows="2"
+                          class="w-full px-4 py-3 bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 dark:text-white"></textarea>
+            </div>
+            
+            <!-- Action Buttons -->
+            <div class="flex gap-3 pt-4">
+                <button type="button" id="closeSheet"
+                        class="flex-1 py-3 bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-300 rounded-xl font-medium transition">
+                    Cancel
+                </button>
+                <button type="submit"
+                        class="flex-1 py-3 bg-gradient-to-r from-blue-600 to-purple-600 text-white rounded-xl font-medium hover:from-blue-700 hover:to-purple-700 transition shadow-lg">
+                    Add Trade
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- JavaScript -->
+<script>
+    (function() {
+        // Bottom Sheet Modal
+        const openBtn = document.getElementById('openAddTrade');
+        const openBtnCarousel = document.getElementById('openAddTradeBtn');
+        const sheet = document.getElementById('bottomSheet');
+        const backdrop = document.getElementById('modalBackdrop');
+        const closeBtn = document.getElementById('closeSheet');
+        
+        function openSheet() {
+            sheet.classList.remove('translate-y-full');
+            backdrop.classList.remove('opacity-0', 'pointer-events-none');
+            document.body.style.overflow = 'hidden';
+        }
+        
+        function closeSheet() {
+            sheet.classList.add('translate-y-full');
+            backdrop.classList.add('opacity-0', 'pointer-events-none');
+            document.body.style.overflow = '';
+        }
+        
+        openBtn?.addEventListener('click', openSheet);
+        if (openBtnCarousel) openBtnCarousel.addEventListener('click', openSheet);
+        closeBtn?.addEventListener('click', closeSheet);
+        backdrop?.addEventListener('click', closeSheet);
+        
+        // Auto-swiping Carousel
+        const carousel = document.getElementById('servicesCarousel');
+        const prevBtn = document.getElementById('prevService');
+        const nextBtn = document.getElementById('nextService');
+        const indicators = document.querySelectorAll('.service-indicator');
+        
+        if (carousel && prevBtn && nextBtn && indicators.length > 0) {
+            let currentIndex = 0;
+            const totalSlides = 5;
+            let autoPlayInterval;
+            
+            function updateCarousel(index) {
+                if (index < 0) index = totalSlides - 1;
+                if (index >= totalSlides) index = 0;
+                carousel.style.transform = `translateX(-${index * 100}%)`;
+                indicators.forEach((ind, i) => {
+                    if (i === index) {
+                        ind.classList.remove('bg-gray-300', 'dark:bg-gray-600');
+                        ind.classList.add('bg-blue-600');
+                    } else {
+                        ind.classList.remove('bg-blue-600');
+                        ind.classList.add('bg-gray-300', 'dark:bg-gray-600');
+                    }
+                });
+                currentIndex = index;
+            }
+            
+            function nextSlide() { updateCarousel(currentIndex + 1); }
+            function prevSlide() { updateCarousel(currentIndex - 1); }
+            
+            function startAutoPlay() {
+                if (autoPlayInterval) clearInterval(autoPlayInterval);
+                autoPlayInterval = setInterval(nextSlide, 4000);
+            }
+            function stopAutoPlay() { clearInterval(autoPlayInterval); autoPlayInterval = null; }
+            
+            nextBtn.addEventListener('click', (e) => { e.preventDefault(); stopAutoPlay(); nextSlide(); startAutoPlay(); });
+            prevBtn.addEventListener('click', (e) => { e.preventDefault(); stopAutoPlay(); prevSlide(); startAutoPlay(); });
+            
+            carousel.addEventListener('mouseenter', stopAutoPlay);
+            carousel.addEventListener('mouseleave', startAutoPlay);
+            carousel.addEventListener('touchstart', stopAutoPlay);
+            carousel.addEventListener('touchend', startAutoPlay);
+            
+            updateCarousel(0);
+            startAutoPlay();
+        }
+        
+        // Dismiss Welcome Alert
+        window.dismissWelcome = function() {
+            const alert = document.getElementById('welcomeAlert');
+            if (alert) alert.style.display = 'none';
+            localStorage.setItem('welcomeDismissed', 'true');
+        };
+        
+        document.addEventListener('DOMContentLoaded', function() {
+            if (localStorage.getItem('welcomeDismissed') === 'true') {
+                const alert = document.getElementById('welcomeAlert');
+                if (alert) alert.style.display = 'none';
+            }
+        });
+
+        // Close modal on escape key
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape' && !sheet.classList.contains('translate-y-full')) {
+                closeSheet();
+            }
+        });
+    })();
+</script>
+
+<!-- WhatsApp-style Bottom Navigation (from base.html, but included here for completeness) -->
+<nav class="md:hidden fixed bottom-4 left-4 right-4 glass rounded-2xl shadow-2xl px-2 py-2 z-40">
+    <div class="flex items-center justify-around overflow-x-auto scrollbar-hide">
+        <a href="{% url 'dashboard' %}" class="flex flex-col items-center px-2 py-1 min-w-[60px]">
+            <div class="w-10 h-10 rounded-xl flex items-center justify-center bg-gradient-to-r from-blue-600 to-purple-600 text-white">
+                <i class="fas fa-home text-lg"></i>
+            </div>
+            <span class="text-[10px] mt-1 text-blue-600 dark:text-blue-400 font-medium">Home</span>
+        </a>
+        <a href="{% url 'journal' %}" class="flex flex-col items-center px-2 py-1 min-w-[60px]">
+            <div class="w-10 h-10 rounded-xl flex items-center justify-center text-gray-500 dark:text-gray-400">
+                <i class="fas fa-book text-lg"></i>
+            </div>
+            <span class="text-[10px] mt-1 text-gray-500 dark:text-gray-400">Journal</span>
+        </a>
+        <a href="{% url 'tasks' %}" class="flex flex-col items-center px-2 py-1 min-w-[60px]">
+            <div class="w-10 h-10 rounded-xl flex items-center justify-center text-gray-500 dark:text-gray-400">
+                <i class="fas fa-tasks text-lg"></i>
+            </div>
+            <span class="text-[10px] mt-1 text-gray-500 dark:text-gray-400">Tasks</span>
+        </a>
+        <a href="{% url 'signals' %}" class="flex flex-col items-center px-2 py-1 min-w-[60px]">
+            <div class="w-10 h-10 rounded-xl flex items-center justify-center text-gray-500 dark:text-gray-400">
+                <i class="fas fa-bell text-lg"></i>
+            </div>
+            <span class="text-[10px] mt-1 text-gray-500 dark:text-gray-400">Signals</span>
+        </a>
+        <a href="{% url 'calculator' %}" class="flex flex-col items-center px-2 py-1 min-w-[60px]">
+            <div class="w-10 h-10 rounded-xl flex items-center justify-center text-gray-500 dark:text-gray-400">
+                <i class="fas fa-calculator text-lg"></i>
+            </div>
+            <span class="text-[10px] mt-1 text-gray-500 dark:text-gray-400">Calc</span>
+        </a>
+        <a href="{% url 'analytics' %}" class="flex flex-col items-center px-2 py-1 min-w-[60px]">
+            <div class="w-10 h-10 rounded-xl flex items-center justify-center text-gray-500 dark:text-gray-400">
+                <i class="fas fa-chart-bar text-lg"></i>
+            </div>
+            <span class="text-[10px] mt-1 text-gray-500 dark:text-gray-400">Stats</span>
+        </a>
+    </div>
+</nav>
+
+<style>
+    .hover-scale {
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .hover-scale:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+    }
+    /* Ensure modals are above everything */
+    .z-50 {
+        z-index: 50;
+    }
+</style>
+{% endblock %}
